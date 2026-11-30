@@ -1,0 +1,260 @@
+// Prisma schema for SolarShineX (Solar Cleaning & Maintenance Platform)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  TECHNICIAN
+  ADMIN
+}
+
+enum ServiceType {
+  ONE_TIME_CLEANING
+  AMC_MONTHLY
+  AMC_QUARTERLY
+  DEEP_ROBOTIC_CLEANING
+  INSPECTION_HEALTH_CHECK
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  PARTIAL
+  REFUNDED
+}
+
+enum StructureType {
+  RESIDENTIAL_ROOFTOP
+  COMMERCIAL_RCC_ROOF
+  INDUSTRIAL_TIN_SHED
+  GROUND_MOUNTED_FARM
+}
+
+model User {
+  id           Int           @id @default(autoincrement())
+  name         String
+  email        String?       @unique
+  phone        String        @unique
+  role         Role          @default(CUSTOMER)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  plants       SolarPlant[]
+  bookings     Booking[]     @relation("CustomerBookings")
+  assignedJobs Booking[]     @relation("TechnicianBookings")
+  cleaningLogs CleaningLog[]
+
+  @@map("users")
+}
+
+model SolarPlant {
+  id            Int           @id @default(autoincrement())
+  userId        Int
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plantName     String
+  capacityKw    Float
+  panelCount    Int?
+  structureType StructureType @default(RESIDENTIAL_ROOFTOP)
+  address       String
+  city          String
+  pincode       String
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  bookings      Booking[]
+  contracts     AMCContract[]
+
+  @@map("solar_plants")
+  @@index([userId])
+}
+
+model Booking {
+  id                   Int           @id @default(autoincrement())
+  bookingNumber        String        @unique
+  customerId           Int?
+  customer             User?         @relation("CustomerBookings", fields: [customerId], references: [id])
+  plantId              Int?
+  plant                SolarPlant?   @relation(fields: [plantId], references: [id])
+  
+  // Quick booking info for guest / direct web inquiries
+  customerName         String
+  customerPhone        String
+  customerEmail        String?
+  serviceAddress       String
+  plantCapacityKw      Float
+  
+  serviceType          ServiceType   @default(ONE_TIME_CLEANING)
+  status               BookingStatus @default(PENDING)
+  paymentStatus        PaymentStatus @default(PENDING)
+  
+  scheduledDate        DateTime
+  scheduledTimeSlot    String?       // e.g. "08:00 AM - 11:00 AM"
+  estimatedPrice       Float
+  finalPrice           Float?
+  
+  assignedTechnicianId Int?
+  assignedTechnician   User?         @relation("TechnicianBookings", fields: [assignedTechnicianId], references: [id])
+  
+  notes                String?       @db.Text
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  cleaningLogs         CleaningLog[]
+
+  @@map("bookings")
+  @@index([customerId])
+  @@index([assignedTechnicianId])
+  @@index([plantId])
+}
+
+model CleaningLog {
+  id                   Int         @id @default(autoincrement())
+  bookingId            Int
+  booking              Booking     @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  technicianId         Int
+  technician           User        @relation(fields: [technicianId], references: [id])
+
+  startedAt            DateTime?
+  completedAt          DateTime?
+
+  beforePhotoUrl       String?     @db.Text
+  afterPhotoUrl        String?     @db.Text
+  waterTdsPpm          Float?      // Water TDS value (clean solar panels need < 100 ppm)
+  panelsCleaned        Int?
+  inverterStatus       String?     // OK, Warning, Fault
+  generationBeforeKw   Float?
+  generationAfterKw    Float?
+  remarks              String?     @db.Text
+
+  customerSignatureUrl String?     @db.Text
+  rating               Int?        // 1 to 5
+  review               String?     @db.Text
+  createdAt            DateTime    @default(now())
+
+  @@map("cleaning_logs")
+  @@index([bookingId])
+  @@index([technicianId])
+}
+
+model AMCContract {
+  id              Int         @id @default(autoincrement())
+  contractNumber  String      @unique
+  plantId         Int
+  plant           SolarPlant  @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  startDate       DateTime
+  endDate         DateTime
+  totalVisits     Int         @default(12)
+  completedVisits Int         @default(0)
+  annualFee       Float
+  status          String      @default("ACTIVE") // ACTIVE, EXPIRED, CANCELLED
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@map("amc_contracts")
+  @@index([plantId])
+}
+
+// Exact match with user's MySQL table in phpMyAdmin
+model Otp {
+  id          Int      @id @default(autoincrement())
+  phone       String
+  otp         String
+  resendCount Int      @default(0) @map("resend_count")
+  attempts    Int      @default(0)
+  maxAttempts Int      @default(5) @map("max_attempts")
+  isUsed      Boolean  @default(false) @map("is_used")
+  expiresAt   DateTime @map("expires_at")
+  ip          String?
+  userAgent   String?  @map("user_agent") @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("otps")
+  @@index([phone])
+}
+
+// Contact Us & Cleaning Inquiries
+model ContactInquiry {
+  id             Int      @id @default(autoincrement())
+  fullName       String   @map("full_name")
+  phoneNumber    String   @map("phone_number")
+  address        String   @db.Text
+  solarPanelSize String?  @map("solar_panel_size")
+  message        String?  @db.Text
+  status         String   @default("PENDING")
+  ip             String?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@map("contact_inquiries")
+  @@index([phoneNumber])
+}
+
+// Dynamic Solar Cleaning Services (Managed from Admin Panel)
+model Service {
+  id          Int      @id @default(autoincrement())
+  slug        String   @unique
+  title       String
+  badge       String?  // e.g. "Core Engineering", "Aerial AI", "Telemetry"
+  shortDesc   String?  @db.Text // compact 1-line for navbar dropdown
+  description String   @db.Text // detailed description
+  icon        String   @default("Droplets") // Droplets, Flame, Activity, ShieldCheck, FileCheck, Zap, Sparkles, Sun, Wrench, CheckCircle2
+  iconColor   String?  @default("text-emerald-400")
+  bgColor     String?  @default("bg-emerald-500/10")
+  borderColor String?  @default("border-emerald-500/20")
+  features    String?  @db.Text // JSON string array: ["No Hard-Water Staining", "100% ARC Safe"]
+  price       Float?   // Starting price in INR
+  isActive    Boolean  @default(true) @map("is_active")
+  order       Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("services")
+}
+
+enum BlogStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model BlogPost {
+  id             Int        @id @default(autoincrement())
+  slug           String     @unique
+  title          String
+  category       String     @default("Maintenance Guide")
+  seoTitle       String?    @map("seo_title")
+  seoDescription String?    @db.Text @map("seo_description")
+  tags           String?    @db.Text
+  thumbnailUrl   String     @db.Text @map("thumbnail_url")
+  content        String     @db.LongText
+  summary        String?    @db.Text
+  readTime       String     @default("5 min read") @map("read_time")
+  authorName     String     @default("SolarShineX Studio") @map("author_name")
+  authorRole     String?    @default("Solar Diagnostic Engineer") @map("author_role")
+  views          Int        @default(0)
+  likes          Int        @default(5)
+  status         BlogStatus @default(PUBLISHED)
+  publishedAt    DateTime?  @default(now()) @map("published_at")
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+
+  @@map("blog_posts")
+  @@index([status])
+  @@index([category])
+  @@index([slug])
+}

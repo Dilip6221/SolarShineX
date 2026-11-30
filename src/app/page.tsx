@@ -1,69 +1,193 @@
-import Image from "next/image";
+"use client";
+
+import { useState, useEffect } from "react";
+import Navbar from "@/components/Navbar";
+import HeroSection from "@/components/HeroSection";
+import SolarCalculator from "@/components/SolarCalculator";
+import ServicesSection from "@/components/ServicesSection";
+import ProductsSection from "@/components/ProductsSection";
+import BeforeAfterComparison from "@/components/BeforeAfterComparison";
+import AmcPlans from "@/components/AmcPlans";
+import AboutSection from "@/components/AboutSection";
+import ContactSection from "@/components/ContactSection";
+import BookingModal from "@/components/BookingModal";
+import LoginDrawer from "@/components/LoginDrawer";
+import Footer from "@/components/Footer";
 
 export default function Home() {
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState<{
+    phone: string;
+    name: string;
+    role: string;
+  } | null>(null);
+
+  const [selectedCapacity, setSelectedCapacity] = useState(5);
+  const [selectedService, setSelectedService] = useState("ONE_TIME_CLEANING");
+  const [selectedPrice, setSelectedPrice] = useState(999);
+
+  // Restore user session via dual persistence (LocalStorage + Server Cookie)
+  useEffect(() => {
+    // 1. Instant hydration from client storage so no flicker or false logout
+    try {
+      const stored = localStorage.getItem("ssx_user_session");
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed && parsed.phone) {
+          setCurrentUser(parsed);
+        }
+      }
+    } catch (e) {}
+
+    // 2. Verify with server API
+    fetch("/api/auth/me", { credentials: "include" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.authenticated && data?.user) {
+          setCurrentUser(data.user);
+          try {
+            localStorage.setItem("ssx_user_session", JSON.stringify(data.user));
+          } catch (e) {}
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Smooth scroll to target section when arriving via client-side navigation (e.g. from /contact to /#about)
+  useEffect(() => {
+    const handleScrollToHash = () => {
+      if (typeof window !== "undefined" && window.location.hash) {
+        const hash = window.location.hash.replace("#", "");
+        if (hash) {
+          const el = document.getElementById(hash);
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth" });
+          } else {
+            setTimeout(() => {
+              document.getElementById(hash)?.scrollIntoView({ behavior: "smooth" });
+            }, 150);
+          }
+        }
+      }
+    };
+
+    handleScrollToHash();
+    window.addEventListener("hashchange", handleScrollToHash);
+    return () => window.removeEventListener("hashchange", handleScrollToHash);
+  }, []);
+
+  const handleLoginSuccess = (user: { phone: string; name: string; role: string }) => {
+    setCurrentUser(user);
+  };
+
+  const handleLogout = async () => {
+    setCurrentUser(null);
+    try {
+      localStorage.removeItem("ssx_user_session");
+      localStorage.removeItem("ssx_admin_last_activity");
+    } catch (e) {}
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch (e) {}
+  };
+
+  const handleOpenBooking = () => {
+    setSelectedCapacity(5);
+    setSelectedService("ONE_TIME_CLEANING");
+    setSelectedPrice(999);
+    setBookingOpen(true);
+  };
+
+  const handleScrollToCalculator = () => {
+    document.getElementById("calculator")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const handleCalculatorSelect = (details: {
+    capacityKw: number;
+    plantType: string;
+    estimatedLoss: number;
+    recommendedPrice: number;
+  }) => {
+    setSelectedCapacity(details.capacityKw);
+    setSelectedService("ONE_TIME_CLEANING");
+    setSelectedPrice(details.recommendedPrice);
+    setBookingOpen(true);
+  };
+
+  const handlePlanSelect = (planName: string, price: number) => {
+    const serviceTypeKey =
+      planName.toLowerCase().includes("basic")
+        ? "AMC_QUARTERLY"
+        : planName.toLowerCase().includes("pro")
+        ? "AMC_MONTHLY"
+        : "ONE_TIME_CLEANING";
+
+    setSelectedService(serviceTypeKey);
+    setSelectedPrice(price);
+    setBookingOpen(true);
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <main className="min-h-screen flex flex-col bg-[#08080A] text-zinc-100">
+      {/* Premium Header with Logo & all 7 navigation options */}
+      <Navbar
+        onOpenBooking={handleOpenBooking}
+        onOpenLogin={() => setLoginOpen(true)}
+        currentUser={currentUser}
+        onLogout={handleLogout}
+      />
+
+      {/* Hero Section */}
+      <HeroSection
+        onOpenBooking={handleOpenBooking}
+        onScrollToCalculator={handleScrollToCalculator}
+      />
+
+      {/* Dynamic Loss & ROI Calculator */}
+      <SolarCalculator onSelectPlanAndBook={handleCalculatorSelect} />
+
+      {/* Dynamic Services Section */}
+      <ServicesSection
+        onBookService={(serviceName) => {
+          setSelectedService(serviceName);
+          setBookingOpen(true);
+        }}
+      />
+
+      {/* Products Section */}
+      <ProductsSection onInquire={handleOpenBooking} />
+
+      {/* Before / After Technical Comparison */}
+      <BeforeAfterComparison />
+
+      {/* AMC Maintenance Plans */}
+      <AmcPlans onSelectPlan={handlePlanSelect} />
+
+      {/* About Us */}
+      <AboutSection />
+
+      {/* Contact Us */}
+      <ContactSection currentUser={currentUser} />
+
+      {/* Global Footer */}
+      <Footer />
+
+      {/* Phone-Only Booking Modal */}
+      <BookingModal
+        isOpen={bookingOpen}
+        onClose={() => setBookingOpen(false)}
+        initialCapacity={selectedCapacity}
+        initialService={selectedService}
+        initialPrice={selectedPrice}
+      />
+
+      {/* Phone / Mobile OTP Login Drawer (Zero Email • Slides from Right) */}
+      <LoginDrawer
+        isOpen={loginOpen}
+        onClose={() => setLoginOpen(false)}
+        onLoginSuccess={handleLoginSuccess}
+      />
+    </main>
   );
 }
