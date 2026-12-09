@@ -304,6 +304,9 @@ export default function LoginDrawer({ isOpen, onClose, onLoginSuccess }: LoginDr
   const completeLogin = (userObj: any) => {
     try {
       localStorage.setItem("ssx_user_session", JSON.stringify(userObj));
+      if (userObj?.role === "ADMIN" || userObj?.role === "TECHNICIAN") {
+        localStorage.setItem("ssx_admin_last_activity", Date.now().toString());
+      }
     } catch (e) {}
 
     onLoginSuccess(userObj);
@@ -353,11 +356,11 @@ export default function LoginDrawer({ isOpen, onClose, onLoginSuccess }: LoginDr
             <h2 className="text-[25px] sm:text-[27px] font-black text-white tracking-normal font-sans">
               Welcome to SolarShineX!
             </h2>
-            <p className="text-xs text-slate-400 font-medium">
+            <p className="text-xs text-zinc-400 font-medium">
               {step === "phone"
                 ? "Enter your mobile number to get started"
                 : step === "otp"
-                ? "Enter the 4-digit code sent to your phone"
+                ? "Enter the 4-digit WhatsApp code sent to your mobile"
                 : "Please enter your full name to complete your profile"}
             </p>
           </div>
@@ -386,7 +389,7 @@ export default function LoginDrawer({ isOpen, onClose, onLoginSuccess }: LoginDr
                   placeholder="Enter Mobile Number"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
-                  className="w-full bg-transparent text-[17px] font-normal text-white placeholder-slate-400 focus:outline-none"
+                  className="w-full bg-transparent text-[17px] font-normal text-white placeholder-zinc-400 focus:outline-none"
                 />
               </div>
 
@@ -472,7 +475,7 @@ export default function LoginDrawer({ isOpen, onClose, onLoginSuccess }: LoginDr
                     className="text-amber-400 font-bold hover:text-amber-300 hover:underline flex items-center gap-1.5 transition-colors disabled:opacity-50"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-                    <span>Resend via SMS</span>
+                    <span>Resend via WhatsApp</span>
                   </button>
                 )}
               </div>
@@ -517,11 +520,11 @@ export default function LoginDrawer({ isOpen, onClose, onLoginSuccess }: LoginDr
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
                   Your Full Name
                 </label>
                 <div className="flex items-center border-b border-zinc-700 pb-2 focus-within:border-white transition-colors">
-                  <User className="w-5 h-5 text-slate-500 mr-2" />
+                  <User className="w-5 h-5 text-zinc-500 mr-2" />
                   <input
                     type="text"
                     required
@@ -529,7 +532,7 @@ export default function LoginDrawer({ isOpen, onClose, onLoginSuccess }: LoginDr
                     placeholder="e.g. Ramesh Patel"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full bg-transparent text-[17px] font-normal text-white placeholder-slate-400 focus:outline-none"
+                    className="w-full bg-transparent text-[17px] font-normal text-white placeholder-zinc-400 focus:outline-none"
                   />
                 </div>
               </div>

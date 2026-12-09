@@ -104,7 +104,7 @@ export default function BlogsSection() {
             </span>
           </h2>
 
-          <p className="text-slate-400 text-sm sm:text-base leading-relaxed">
+          <p className="text-zinc-400 text-sm sm:text-base leading-relaxed">
             Learn how proper cleaning chemistry, robotics, and thermal radiometry protect your long-term solar investment.
           </p>
         </div>
@@ -117,15 +117,15 @@ export default function BlogsSection() {
                 key={i}
                 className="rounded-3xl border border-white/[0.08] bg-[#121216]/90 p-5 space-y-4 animate-pulse"
               >
-                <div className="w-full h-52 bg-slate-800 rounded-2xl" />
-                <div className="h-4 w-28 bg-slate-800 rounded-full" />
-                <div className="h-6 w-3/4 bg-slate-800 rounded-lg" />
-                <div className="h-12 w-full bg-slate-800 rounded-lg" />
+                <div className="w-full h-52 bg-zinc-900 rounded-2xl" />
+                <div className="h-4 w-28 bg-zinc-900 rounded-full" />
+                <div className="h-6 w-3/4 bg-zinc-900 rounded-lg" />
+                <div className="h-12 w-full bg-zinc-900 rounded-lg" />
               </div>
             ))}
           </div>
         ) : blogs.length === 0 ? (
-          <div className="text-center py-12 text-slate-400 text-sm">
+          <div className="text-center py-12 text-zinc-400 text-sm">
             Articles are being updated by our engineering desk. Check back shortly.
           </div>
         ) : (
@@ -137,7 +137,7 @@ export default function BlogsSection() {
               >
                 {/* 1. Article Image Card with Category Badge (Image 3 Reference) */}
                 <div className="p-3 pb-0">
-                  <div className="relative w-full h-52 sm:h-56 rounded-2xl overflow-hidden bg-slate-950 border border-white/[0.05]">
+                  <div className="relative w-full h-52 sm:h-56 rounded-2xl overflow-hidden bg-[#08080A] border border-white/[0.05]">
                     <img
                       src={b.thumbnailUrl || "/images/hero/01-soft-water.jpg"}
                       alt={b.title}
@@ -211,7 +211,7 @@ export default function BlogsSection() {
         <div className="text-center mt-12">
           <Link
             href="/blogs"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-slate-900 border border-amber-400/40 text-amber-300 hover:text-white hover:bg-slate-800 hover:border-amber-400 text-xs sm:text-sm font-bold transition shadow-[0_0_25px_rgba(245,158,11,0.15)] active:scale-95"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#0F0F13] border border-amber-400/40 text-amber-300 hover:text-white hover:bg-zinc-900 hover:border-amber-400 text-xs sm:text-sm font-bold transition shadow-[0_0_25px_rgba(245,158,11,0.15)] active:scale-95"
           >
             <span>Explore All Solar Engineering Articles</span>
             <ArrowRight className="w-4 h-4" />

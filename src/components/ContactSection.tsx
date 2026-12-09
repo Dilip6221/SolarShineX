@@ -14,7 +14,11 @@ import {
   Sparkles,
   Loader2,
   Calendar,
+  AlertCircle,
 } from "lucide-react";
+import { getCurrentLocationAddress } from "@/lib/geolocation";
+import { SITE_CONTACT, buildWhatsAppUrl, buildMailtoUrl } from "@/lib/siteConfig";
+import { Reveal } from "@/components/Reveal";
 
 interface ContactSectionProps {
   currentUser?: {
@@ -48,6 +52,29 @@ export default function ContactSection({
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [detectingLocation, setDetectingLocation] = useState(false);
+  const [locationSuccess, setLocationSuccess] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+
+  const handleDetectLocation = async () => {
+    setDetectingLocation(true);
+    setLocationError(null);
+    setLocationSuccess(false);
+
+    try {
+      const loc = await getCurrentLocationAddress();
+      setFormData((prev) => ({
+        ...prev,
+        address: loc.address,
+      }));
+      setLocationSuccess(true);
+    } catch (err: any) {
+      setLocationError(err.message || "Failed to detect location.");
+    } finally {
+      setDetectingLocation(false);
+    }
+  };
 
   // Sync prop changes
   useEffect(() => {
@@ -129,17 +156,16 @@ export default function ContactSection({
       setSubmitted(true);
 
       // 2. Prefilled WhatsApp message
-      const whatsappText = encodeURIComponent(
+      const whatsappMsg =
         `Hello SolarShineX! I want to book a solar cleaning service.\n\n` +
           `*Name:* ${effectiveName}\n` +
           `*Phone:* +91 ${cleanPhone}\n` +
           `*Address:* ${formData.address.trim()}\n` +
           `*Panel Capacity:* ${formData.solarPanelSize || "Not specified"}\n` +
-          (formData.message.trim() ? `*Notes:* ${formData.message.trim()}\n` : "")
-      );
+          (formData.message.trim() ? `*Notes:* ${formData.message.trim()}\n` : "");
 
       // Open WhatsApp in new tab for direct communication
-      const whatsappUrl = `https://wa.me/919274371058?text=${whatsappText}`;
+      const whatsappUrl = buildWhatsAppUrl(whatsappMsg);
       window.open(whatsappUrl, "_blank", "noopener,noreferrer");
     } catch (err: any) {
       setError(err.message || "Failed to submit. Please try WhatsApp directly.");
@@ -149,19 +175,19 @@ export default function ContactSection({
   };
 
   return (
-    <section id="contact" className={`relative overflow-hidden ${isContactPage ? "pt-0 pb-24" : "py-24"}`}>
+    <section id="contact" className={`relative overflow-x-clip ${isContactPage ? "pt-0 pb-24" : "py-24"}`}>
       {/* Background ambient lighting */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-gradient-to-b from-amber-500/10 via-orange-500/5 to-transparent blur-[140px] pointer-events-none -z-10" />
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-gradient-to-b from-amber-500/10 via-orange-500/5 to-transparent blur-[140px] pointer-events-none -z-10 animate-ssx-orb" />
 
-      {/* Standalone /contact Page Luxury Hero Header with 03-drone-thermal.jpg background */}
+      {/* Standalone /contact Page Luxury Hero Header */}
       {isContactPage && (
         <div className="relative w-full py-24 sm:py-32 mb-16 overflow-hidden border-b border-white/[0.08]">
           {/* Background Image with Cinematic Overlays */}
           <div className="absolute inset-0 z-0">
             <img
-              src="/images/hero/03-drone-thermal.jpg"
-              alt="SolarShineX Drone Thermal Telemetry"
-              className="w-full h-full object-cover object-center filter brightness-[0.40] contrast-[1.12]"
+              src="https://res.cloudinary.com/dagsmbnaa/image/upload/v1796572514/solarshinex/services/commercial-cleaning-cover.jpg"
+              alt="SolarShineX Commercial & Residential Solar Panel Cleaning"
+              className="w-full h-full object-cover object-center filter brightness-[0.40] contrast-[1.12] animate-ssx-kenburns"
             />
             {/* Gradients */}
             <div className="absolute inset-0 bg-gradient-to-b from-[#08080A]/85 via-[#08080A]/60 to-[#08080A]" />
@@ -170,6 +196,7 @@ export default function ContactSection({
             <div className="absolute bottom-0 inset-x-0 h-32 bg-gradient-to-t from-[#08080A] to-transparent pointer-events-none" />
           </div>
 
+          <Reveal variant="up">
           <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-5">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold tracking-wide bg-black/60 backdrop-blur-md text-amber-300 border border-amber-500/40 shadow-[0_0_25px_rgba(245,158,11,0.25)]">
               <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
@@ -184,7 +211,7 @@ export default function ContactSection({
             </h1>
 
             <p className="text-zinc-300 text-sm sm:text-base md:text-lg max-w-2xl mx-auto leading-relaxed drop-shadow-md font-medium">
-              Need a professional demineralized soft water wash, FLIR radiometric drone audit, or turnkey commercial AMC? Our engineers respond within 15 minutes.
+              Have a question, need a custom commercial/industrial cleaning quote, or want a free site consultation? Our specialists respond within 15 minutes.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-3">
@@ -202,12 +229,14 @@ export default function ContactSection({
               </div>
             </div>
           </div>
+          </Reveal>
         </div>
       )}
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
         {/* Section Header (Homepage only) */}
         {!isContactPage && (
+          <Reveal variant="up">
           <div className="text-center max-w-3xl mx-auto space-y-4">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide bg-gradient-to-r from-amber-500/15 to-amber-500/5 text-amber-300 border border-amber-500/30">
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
@@ -218,19 +247,20 @@ export default function ContactSection({
               <span className="gold-gradient-text">Our Solar Experts</span>
             </h2>
             <p className="text-zinc-400 text-sm sm:text-base leading-relaxed">
-              Need a professional demineralized soft water wash, FLIR radiometric drone audit, or custom commercial plant AMC? Our engineers respond within 15 minutes.
+              Have a question, need a bulk commercial or factory solar cleaning quote, or want a free callback? Our specialists respond within 15 minutes.
             </p>
           </div>
+          </Reveal>
         )}
 
         {/* Two-Column Grid: Info & Action Cards (Left) + Booking Form (Right) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           
           {/* LEFT COLUMN: Executive Info Card + 4 Quick Action Pills */}
-          <div className="lg:col-span-5 space-y-6">
+          <Reveal variant="left" delay={60} className="lg:col-span-5 space-y-6">
             
             {/* Main Contact Card */}
-            <div className="glass-card rounded-3xl p-7 sm:p-9 border border-white/[0.08] bg-gradient-to-br from-[#121217] via-[#0E0E12] to-[#0A0A0D] shadow-[0_20px_50px_rgba(0,0,0,0.8)] relative overflow-hidden space-y-6">
+            <div className="glass-card ssx-sheen rounded-3xl p-7 sm:p-9 border border-white/[0.08] bg-gradient-to-br from-[#121217] via-[#0E0E12] to-[#0A0A0D] shadow-[0_20px_50px_rgba(0,0,0,0.8)] relative overflow-hidden space-y-6">
               {/* Subtle top amber highlight */}
               <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400/50 to-transparent" />
 
@@ -260,27 +290,27 @@ export default function ContactSection({
 
                 {/* Phone */}
                 <a
-                  href="tel:+919313015917"
+                  href={SITE_CONTACT.phoneTelHref}
                   className="flex items-center gap-3.5 group transition"
                 >
                   <div className="w-10 h-10 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-center shrink-0 text-amber-400 group-hover:border-amber-400/50 transition">
                     <Phone className="w-5 h-5" />
                   </div>
                   <div className="text-sm font-bold text-white group-hover:text-amber-400 transition">
-                    +91 93130 15917
+                    {SITE_CONTACT.phoneDisplay}
                   </div>
                 </a>
 
                 {/* Email */}
                 <a
-                  href="mailto:yavixenergy@gmail.com"
+                  href={SITE_CONTACT.emailMailtoHref}
                   className="flex items-center gap-3.5 group transition"
                 >
                   <div className="w-10 h-10 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-center shrink-0 text-amber-400 group-hover:border-amber-400/50 transition">
                     <Mail className="w-5 h-5" />
                   </div>
                   <div className="text-xs font-semibold text-zinc-300 group-hover:text-amber-400 transition">
-                    yavixenergy@gmail.com
+                    {SITE_CONTACT.email}
                   </div>
                 </a>
               </div>
@@ -290,8 +320,8 @@ export default function ContactSection({
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {/* 1. Call Now */}
               <a
-                href="tel:+919313015917"
-                className="glass-card p-4 rounded-2xl border border-white/[0.08] bg-[#121216]/90 hover:border-amber-400/40 transition flex flex-col items-center justify-center text-center gap-2 group shadow-lg"
+                href={SITE_CONTACT.phoneTelHref}
+                className="glass-card ssx-sheen p-4 rounded-2xl border border-white/[0.08] bg-[#121216]/90 hover:border-amber-400/40 transition flex flex-col items-center justify-center text-center gap-2 group shadow-lg"
               >
                 <div className="w-10 h-10 rounded-xl bg-amber-400/10 text-amber-400 border border-amber-400/20 flex items-center justify-center group-hover:scale-110 transition">
                   <Phone className="w-4 h-4" />
@@ -303,10 +333,10 @@ export default function ContactSection({
 
               {/* 2. WhatsApp */}
               <a
-                href="https://wa.me/919313015917?text=Hello%20SolarShineX,%20I%20am%20interested%20in%20solar%20panel%20cleaning%20services."
+                href={buildWhatsAppUrl("Hello SolarShineX, I am interested in solar panel cleaning services.")}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="glass-card p-4 rounded-2xl border border-white/[0.08] bg-[#121216]/90 hover:border-emerald-400/40 transition flex flex-col items-center justify-center text-center gap-2 group shadow-lg"
+                className="glass-card ssx-sheen p-4 rounded-2xl border border-white/[0.08] bg-[#121216]/90 hover:border-emerald-400/40 transition flex flex-col items-center justify-center text-center gap-2 group shadow-lg"
               >
                 <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center group-hover:scale-110 transition">
                   <MessageCircle className="w-4 h-4" />
@@ -318,8 +348,8 @@ export default function ContactSection({
 
               {/* 3. Email */}
               <a
-                href="mailto:beradilip39@gmail.com?subject=SolarShineX%20Cleaning%20Inquiry"
-                className="glass-card p-4 rounded-2xl border border-white/[0.08] bg-[#121216]/90 hover:border-orange-400/40 transition flex flex-col items-center justify-center text-center gap-2 group shadow-lg"
+                href={buildMailtoUrl("SolarShineX Cleaning Inquiry")}
+                className="glass-card ssx-sheen p-4 rounded-2xl border border-white/[0.08] bg-[#121216]/90 hover:border-orange-400/40 transition flex flex-col items-center justify-center text-center gap-2 group shadow-lg"
               >
                 <div className="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-400 border border-orange-500/20 flex items-center justify-center group-hover:scale-110 transition">
                   <Mail className="w-4 h-4" />
@@ -334,7 +364,7 @@ export default function ContactSection({
                 href="https://www.google.com/maps/search/?api=1&query=36+Bhagyoday+Society+Thakkarbapanagar+Road+Ahmedabad+Gujarat+382350"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="glass-card p-4 rounded-2xl border border-white/[0.08] bg-[#121216]/90 hover:border-purple-400/40 transition flex flex-col items-center justify-center text-center gap-2 group shadow-lg"
+                className="glass-card ssx-sheen p-4 rounded-2xl border border-white/[0.08] bg-[#121216]/90 hover:border-purple-400/40 transition flex flex-col items-center justify-center text-center gap-2 group shadow-lg"
               >
                 <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center justify-center group-hover:scale-110 transition">
                   <Navigation className="w-4 h-4" />
@@ -345,10 +375,14 @@ export default function ContactSection({
               </a>
             </div>
 
-          </div>
+          </Reveal>
 
           {/* RIGHT COLUMN: Book a Cleaning Form */}
-          <div className="lg:col-span-7 glass-card rounded-3xl p-7 sm:p-9 border border-white/[0.08] bg-[#121216]/95 shadow-[0_20px_50px_rgba(0,0,0,0.8)] relative">
+          <Reveal
+            variant="right"
+            delay={140}
+            className="lg:col-span-7 glass-card ssx-sheen rounded-3xl p-7 sm:p-9 border border-white/[0.08] bg-[#121216]/95 shadow-[0_20px_50px_rgba(0,0,0,0.8)] relative"
+          >
             {submitted ? (
               <div className="text-center py-12 space-y-4">
                 <div className="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/30">
@@ -356,7 +390,7 @@ export default function ContactSection({
                 </div>
                 <h3 className="text-2xl font-black text-white">Inquiry Received!</h3>
                 <p className="text-sm text-zinc-300 max-w-md mx-auto leading-relaxed">
-                  Thank you, <strong>{formData.fullName}</strong>. Your cleaning request has been registered in our database. We have also opened WhatsApp so you can chat with our engineer directly.
+                  Thank you, <strong>{formData.fullName}</strong>. Your inquiry has been registered in our database. We have also opened WhatsApp so you can chat with our specialist directly.
                 </p>
                 <div className="pt-4 flex justify-center">
                   <button
@@ -378,10 +412,13 @@ export default function ContactSection({
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5">
-                <div>
+                <div className="space-y-1">
                   <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                    Book a Cleaning
+                    Request a Free Callback
                   </h3>
+                  <p className="text-xs text-zinc-400">
+                    For general questions, custom plant quotes, or site consultation requests.
+                  </p>
                 </div>
 
                 {error && (
@@ -404,7 +441,7 @@ export default function ContactSection({
                       onChange={(e) =>
                         setFormData({ ...formData, fullName: e.target.value })
                       }
-                      className="w-full px-4 py-3 rounded-xl bg-black/40 border border-zinc-800 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 transition"
+                      className="w-full px-4 py-3 rounded-xl bg-black/40 border border-zinc-800 text-base sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 transition"
                     />
                   </div>
 
@@ -428,7 +465,7 @@ export default function ContactSection({
                             phoneNumber: e.target.value.replace(/\D/g, ""),
                           })
                         }
-                        className="w-full px-4 py-3 rounded-r-xl bg-black/40 border border-zinc-800 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 transition"
+                        className="w-full px-4 py-3 rounded-r-xl bg-black/40 border border-zinc-800 text-base sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 transition"
                       />
                     </div>
                   </div>
@@ -436,19 +473,53 @@ export default function ContactSection({
 
                 {/* Installation Address */}
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300">
-                    Installation Address *
-                  </label>
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300">
+                      Installation Address *
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleDetectLocation}
+                      disabled={detectingLocation}
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-400 hover:text-amber-300 transition cursor-pointer select-none"
+                      title="Auto-detect current installation location via GPS"
+                    >
+                      {detectingLocation ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400" />
+                          <span>Detecting GPS...</span>
+                        </>
+                      ) : (
+                        <>
+                          <MapPin className="w-3.5 h-3.5 text-amber-400" />
+                          <span>Use Current Location</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                   <input
                     type="text"
                     required
-                    placeholder="Your solar panel location"
+                    placeholder="Your solar panel location (or click Use Current Location)"
                     value={formData.address}
-                    onChange={(e) =>
-                      setFormData({ ...formData, address: e.target.value })
-                    }
-                    className="w-full px-4 py-3 rounded-xl bg-black/40 border border-zinc-800 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 transition"
+                    onChange={(e) => {
+                      setFormData({ ...formData, address: e.target.value });
+                      setLocationSuccess(false);
+                    }}
+                    className="w-full px-4 py-3 rounded-xl bg-black/40 border border-zinc-800 text-base sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 transition"
                   />
+                  {locationSuccess && (
+                    <p className="text-xs text-emerald-400 flex items-center gap-1.5 mt-1 animate-in fade-in">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
+                      <span>Location auto-filled via GPS. You can add house/flat no. if needed.</span>
+                    </p>
+                  )}
+                  {locationError && (
+                    <p className="text-xs text-red-400 flex items-center gap-1.5 mt-1 animate-in fade-in">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-400" />
+                      <span>{locationError}</span>
+                    </p>
+                  )}
                 </div>
 
                 {/* Solar Panel Size Dropdown */}
@@ -494,7 +565,7 @@ export default function ContactSection({
                     onChange={(e) =>
                       setFormData({ ...formData, message: e.target.value })
                     }
-                    className="w-full px-4 py-3 rounded-xl bg-black/40 border border-zinc-800 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 transition resize-none"
+                    className="w-full px-4 py-3 rounded-xl bg-black/40 border border-zinc-800 text-base sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 transition resize-none"
                   />
                 </div>
 
@@ -520,11 +591,12 @@ export default function ContactSection({
                 </div>
               </form>
             )}
-          </div>
+          </Reveal>
 
         </div>
 
         {/* BOTTOM SECTION: Full-Width Interactive Google Maps Embed */}
+        <Reveal variant="up" delay={100}>
         <div className="space-y-4 pt-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -550,6 +622,7 @@ export default function ContactSection({
             />
           </div>
         </div>
+        </Reveal>
 
       </div>
     </section>

@@ -11,6 +11,7 @@ import {
   MapPin,
   Star,
 } from "lucide-react";
+import { SITE_CONTACT, buildWhatsAppUrl } from "@/lib/siteConfig";
 
 interface HeroSectionProps {
   onOpenBooking: () => void;
@@ -101,43 +102,44 @@ const SLIDES = [
     ],
   },
   {
-    id: "drone-radiometry",
+    id: "commercial-factory",
     index: "03",
-    thumbTitle: "Thermal Drone",
-    tagline: "Aerial Radiometric Diagnostics",
-    headline1: "AERIAL RADIOMETRIC",
-    headline2: "FLIR DRONE DIAGNOSTICS",
+    thumbTitle: "Factory & C&I",
+    tagline: "Commercial, Industrial & Factory Sheds",
+    headline1: "HIGH-SPEED PURE WATER",
+    headline2: "COMMERCIAL & FACTORY WASH",
     description:
-      "Sub-degree radiometric aerial thermography detecting defective bypass diodes, micro-cracks, and hotspots.",
+      "Mechanized rotary brush & < 30 PPM pure-water cleaning across commercial complexes, warehouses, and megawatt factory sheds.",
     pills: [
-      "±0.5°C Sensitivity",
-      "10 MW in 45 Mins",
-      "GPS Defect Mapping",
+      "Up to +35% Yield Gain",
+      "EN-361 Harnessed Crew",
+      "Zero Plant Disruption",
     ],
     video: "/videos/solar-aerial.mp4",
-    image: "/images/hero/03-drone-thermal.jpg",
-    liveBadge: "AERIAL FLIR SCAN",
+    image:
+      "https://res.cloudinary.com/dagsmbnaa/image/upload/v1796572522/solarshinex/services/factory-cleaning-cover.jpg",
+    liveBadge: "COMMERCIAL & FACTORY",
     hotspots: [
       {
         id: 1,
         x: "24%",
         y: "35%",
-        title: "FLIR Radiometric Sensor",
-        desc: "Pinpoint thermal imaging identifies dead bypass diodes invisible to the naked eye.",
+        title: "Pure RO+DI High-Flow Feed",
+        desc: "Removes stubborn industrial soot, foundry ash, and bird residue cleanly with zero harsh chemicals.",
       },
       {
         id: 2,
         x: "80%",
         y: "40%",
-        title: "Hotspot Cell Detection",
-        desc: "Catches localized resistive heating before cells crack or trigger fire hazards.",
+        title: "EN-361 Purlin-Safe Crew",
+        desc: "Trained roof-safety teams protect tin sheets and polycarbonate skylights with full lifeline protection.",
       },
       {
         id: 3,
         x: "85%",
         y: "68%",
-        title: "Geo-Tagged Defect Map",
-        desc: "Provides high-accuracy GPS coordinates for every underperforming panel.",
+        title: "Before & After Proof Log",
+        desc: "Every visit delivers digital water TDS readings and before/after site evidence in My Bookings.",
       },
     ],
   },
@@ -190,6 +192,36 @@ export default function HeroSection({
   const [activeSlide, setActiveSlide] = useState(0);
   const [activeHotspot, setActiveHotspot] = useState<number | null>(null);
   const [timerKey, setTimerKey] = useState(0);
+
+  const [reviewsLoaded, setReviewsLoaded] = useState(false);
+  const [reviewStats, setReviewStats] = useState<{
+    averageRating: number;
+    totalCount: number;
+  } | null>(null);
+  const [recentReviewers, setRecentReviewers] = useState<
+    { authorName: string; authorPhotoUrl: string | null }[]
+  >([]);
+
+  useEffect(() => {
+    fetch("/api/google-reviews?limit=12")
+      .then((r) => r.json())
+      .then((data) => {
+        if (data?.success && Array.isArray(data.reviews) && data.stats) {
+          setReviewStats({
+            averageRating: Number(data.stats.averageRating || 0),
+            totalCount: Number(data.stats.totalCount || 0),
+          });
+          setRecentReviewers(
+            data.reviews.slice(0, 3).map((rv: any) => ({
+              authorName: String(rv.authorName || "Customer"),
+              authorPhotoUrl: rv.authorPhotoUrl || null,
+            }))
+          );
+        }
+      })
+      .catch(() => {})
+      .finally(() => setReviewsLoaded(true));
+  }, []);
 
   /**
    * BULLETPROOF 8-SECOND UNINTERRUPTED AUTO-SLIDE
@@ -339,11 +371,11 @@ export default function HeroSection({
             {/* Action Button Row: Call Now, Get Free Quote / Book, WhatsApp */}
             <div className="relative z-40 flex flex-wrap items-center gap-2.5 sm:gap-3.5 pt-1.5">
               <a
-                href="tel:+919274371058"
+                href={SITE_CONTACT.phoneTelHref}
                 className="px-5 sm:px-7 py-3 rounded-full bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-[11px] sm:text-xs tracking-wider flex items-center gap-2 shadow-[0_0_30px_rgba(245,158,11,0.6)] active:scale-95 transition-all cursor-pointer touch-manipulation uppercase"
               >
                 <Phone className="w-3.5 h-3.5 text-black" />
-                <span>Call Now: 92743 71058</span>
+                <span>Call Now: {SITE_CONTACT.phoneSpaced}</span>
               </a>
 
               <button
@@ -359,7 +391,7 @@ export default function HeroSection({
               </button>
 
               <a
-                href="https://wa.me/919274371058?text=Hello%20SolarShineX!%20I%20want%20to%20get%20a%20free%20quote%20for%20solar%20panel%20cleaning."
+                href={buildWhatsAppUrl("Hello SolarShineX! I want to get a free quote for solar panel cleaning.")}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
@@ -370,36 +402,80 @@ export default function HeroSection({
               </a>
             </div>
 
-            {/* Social Proof Rating (Avatar stack + 5 Stars + 500+ Happy Customers) */}
-            <div className="flex items-center gap-3 pt-2">
-              <div className="flex -space-x-2 overflow-hidden">
-                <div className="h-7 w-7 rounded-full ring-2 ring-[#08080A] bg-amber-400 text-black font-black text-[10px] flex items-center justify-center leading-none shrink-0">
-                  RP
+            {/* Social Proof Rating (Strictly DB-Backed from /api/google-reviews; Hidden when 0 reviews) */}
+            {reviewsLoaded && reviewStats && reviewStats.totalCount > 0 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  document.getElementById("reviews")?.scrollIntoView({ behavior: "smooth" });
+                }}
+                className="flex items-center gap-3 pt-2 text-left group cursor-pointer"
+                title="View Verified Customer Reviews"
+              >
+                <div className="flex -space-x-2 overflow-hidden">
+                  {recentReviewers.map((rv, idx) => {
+                    const initials =
+                      rv.authorName
+                        .split(/\s+/)
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((p) => p[0]?.toUpperCase() || "")
+                        .join("") || "S";
+                    const avatarBg =
+                      idx === 0
+                        ? "bg-amber-400 text-black"
+                        : idx === 1
+                        ? "bg-emerald-400 text-black"
+                        : "bg-sky-400 text-black";
+                    return rv.authorPhotoUrl ? (
+                      <img
+                        key={idx}
+                        src={rv.authorPhotoUrl}
+                        alt={rv.authorName}
+                        referrerPolicy="no-referrer"
+                        className="h-7 w-7 rounded-full ring-2 ring-[#08080A] object-cover shrink-0"
+                      />
+                    ) : (
+                      <div
+                        key={idx}
+                        className={`h-7 w-7 rounded-full ring-2 ring-[#08080A] ${avatarBg} font-black text-[10px] flex items-center justify-center leading-none shrink-0`}
+                      >
+                        {initials}
+                      </div>
+                    );
+                  })}
+                  {reviewStats.totalCount > recentReviewers.length && (
+                    <div className="h-7 w-7 rounded-full ring-2 ring-[#08080A] bg-zinc-800 text-amber-400 font-bold text-[10px] flex items-center justify-center leading-none border border-amber-400/50 shrink-0">
+                      +
+                    </div>
+                  )}
                 </div>
-                <div className="h-7 w-7 rounded-full ring-2 ring-[#08080A] bg-emerald-400 text-black font-black text-[10px] flex items-center justify-center leading-none shrink-0">
-                  AK
-                </div>
-                <div className="h-7 w-7 rounded-full ring-2 ring-[#08080A] bg-sky-400 text-black font-black text-[10px] flex items-center justify-center leading-none shrink-0">
-                  VS
-                </div>
-                <div className="h-7 w-7 rounded-full ring-2 ring-[#08080A] bg-zinc-800 text-amber-400 font-bold text-[10px] flex items-center justify-center leading-none border border-amber-400/50 shrink-0">
-                  +
-                </div>
-              </div>
 
-              <div>
-                <div className="flex items-center gap-1 text-amber-400">
-                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                <div>
+                  <div className="flex items-center gap-1 text-amber-400">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star
+                        key={star}
+                        className={`w-3.5 h-3.5 ${
+                          star <= Math.round(reviewStats.averageRating)
+                            ? "fill-amber-400 text-amber-400"
+                            : "text-zinc-600"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <span className="text-[11px] font-semibold text-zinc-300 group-hover:text-white transition-colors block leading-tight mt-0.5">
+                    {reviewStats.totalCount} Verified{" "}
+                    {reviewStats.totalCount === 1 ? "Review" : "Reviews"}{" "}
+                    <span className="text-zinc-500 font-normal">|</span>{" "}
+                    <span className="text-amber-400 font-bold">
+                      {reviewStats.averageRating.toFixed(1)}/5 Rating
+                    </span>
+                  </span>
                 </div>
-                <span className="text-[11px] font-semibold text-zinc-300 block leading-tight mt-0.5">
-                  500+ Happy Customers <span className="text-zinc-500 font-normal">|</span> <span className="text-amber-400 font-bold">4.9/5 Rating</span>
-                </span>
-              </div>
-            </div>
+              </button>
+            )}
 
           </div>
         </div>
@@ -461,7 +537,7 @@ export default function HeroSection({
             </button>
 
             <a
-              href="https://wa.me/919274371058?text=Hello%20SolarShineX!%20I%20want%20to%20book%20a%20solar%20panel%20cleaning%20session."
+              href={buildWhatsAppUrl("Hello SolarShineX! I want to book a solar panel cleaning session.")}
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}

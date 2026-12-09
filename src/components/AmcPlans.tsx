@@ -47,7 +47,7 @@ export default function AmcPlans({ onSelectPlan }: AmcPlansProps) {
       popular: false,
       features: [
         "Bi-weekly / Monthly robotic crawler rounds",
-        "Radiometric Drone FLIR thermography",
+        "Per-string performance & visual hotspot inspection",
         "I-V string curve tracing & diode audits",
         "Certified EN-compliant safety harness crews",
         "Dedicated Enterprise Account Manager",

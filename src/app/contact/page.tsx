@@ -1,13 +1,17 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import ContactSection from "@/components/ContactSection";
+import GoogleReviewsSection from "@/components/GoogleReviewsSection";
 import Footer from "@/components/Footer";
 import BookingModal from "@/components/BookingModal";
 import LoginDrawer from "@/components/LoginDrawer";
+import { ScrollProgressBeam } from "@/components/Reveal";
 
 export default function ContactPage() {
+  const router = useRouter();
   const [bookingOpen, setBookingOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<{
@@ -39,6 +43,13 @@ export default function ContactPage() {
           try {
             localStorage.setItem("ssx_user_session", JSON.stringify(data.user));
           } catch (e) {}
+        } else {
+          setCurrentUser(null);
+          try {
+            localStorage.removeItem("ssx_user_session");
+            localStorage.removeItem("ssx_admin_last_activity");
+            window.dispatchEvent(new Event("ssx-session-cleared"));
+          } catch (e) {}
         }
       })
       .catch(() => {});
@@ -56,7 +67,8 @@ export default function ContactPage() {
   };
 
   return (
-    <main className="min-h-screen flex flex-col bg-[#08080A] text-zinc-100">
+    <main className="min-h-screen flex flex-col bg-[#08080A] text-zinc-100 relative">
+      <ScrollProgressBeam />
       <Navbar
         onOpenBooking={() => setBookingOpen(true)}
         onOpenLogin={() => setLoginOpen(true)}
@@ -66,6 +78,7 @@ export default function ContactPage() {
 
       <div className="flex-1">
         <ContactSection currentUser={currentUser} isStandalonePage={true} />
+        <GoogleReviewsSection />
       </div>
 
       <Footer />

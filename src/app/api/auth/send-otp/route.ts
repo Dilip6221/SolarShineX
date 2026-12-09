@@ -1,9 +1,29 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { OtpService } from "@/lib/otp-service";
+import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitExceededResponse,
+} from "@/lib/rateLimit";
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+
+    // Rate limit per IP to guard against automated OTP flooding
+    const ipLimit = checkRateLimit({
+      key: `otp:send:ip:${ip}`,
+      limit: 15,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (!ipLimit.allowed) {
+      return rateLimitExceededResponse(
+        "Too many verification requests from this network. Please try again later.",
+        ipLimit.retryAfterSeconds
+      );
+    }
+
     const { phone } = await request.json();
 
     if (!phone) {
@@ -17,6 +37,19 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "Please enter a valid 10-digit Indian mobile number" },
         { status: 400 }
+      );
+    }
+
+    // Rate limit per mobile number (max 5 OTPs in 5 minutes)
+    const phoneLimit = checkRateLimit({
+      key: `otp:send:phone:${cleanPhone}`,
+      limit: 5,
+      windowMs: 5 * 60 * 1000,
+    });
+    if (!phoneLimit.allowed) {
+      return rateLimitExceededResponse(
+        "Too many OTP attempts for this mobile number. Please wait before requesting a new code.",
+        phoneLimit.retryAfterSeconds
       );
     }
 
@@ -35,10 +68,7 @@ export async function POST(request: Request) {
       console.warn("DB check warning (check if MySQL is running):", dbErr);
     }
 
-    // Extract client IP and user-agent for MySQL `otps` logging
-    const ip =
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      "127.0.0.1";
+    // Extract user-agent for MySQL `otps` logging (reuse `ip` already extracted above)
     const userAgent = request.headers.get("user-agent") || undefined;
 
     // Send real random 4-digit OTP via OtpService (saves to MySQL `otps` table)
@@ -50,7 +80,9 @@ export async function POST(request: Request) {
       isExistingUser,
       existingName: existingUser?.name || null,
       otpId: otpResult.otpId,
-      devOtp: otpResult.devOtp, // Real random 4-digit OTP
+      ...(otpResult.provider === "dev" && otpResult.devOtp
+        ? { devOtp: otpResult.devOtp }
+        : {}),
       provider: otpResult.provider,
     });
   } catch (error: any) {

@@ -72,9 +72,9 @@ export default function CreateBlogPostPage() {
   const popularCategories = [
     "Maintenance Guide",
     "Solar Economics & Loss",
-    "Thermal Inspection",
-    "Robotic Cleaning",
-    "Inverter Telemetry",
+    "Pure Water Science",
+    "Commercial & Factory",
+    "Annual Solar AMC",
     "Seasonal Solar Care",
   ];
 
@@ -153,7 +153,7 @@ export default function CreateBlogPostPage() {
     try {
       const url = await uploadToCloudinary(file, "solarshinex/content");
       setArticleImages((prev) => [...prev, url]);
-      insertTextAtCursor(`\n<img src="${url}" alt="Solar Installation Diagram" class="rounded-2xl my-6 w-full object-cover border border-slate-800 shadow-xl" />\n`);
+      insertTextAtCursor(`\n<img src="${url}" alt="Solar Installation Diagram" class="rounded-2xl my-6 w-full object-cover border border-white/[0.08] shadow-xl" />\n`);
     } catch (err: any) {
       alert("Failed to upload inline image: " + err.message);
     } finally {
@@ -262,7 +262,7 @@ export default function CreateBlogPostPage() {
   if (currentUserRole === "TECHNICIAN") {
     return (
       <div className="max-w-3xl mx-auto py-12 px-4">
-        <div className="p-8 sm:p-12 rounded-3xl bg-slate-900 border border-red-500/30 text-center space-y-6 shadow-2xl relative overflow-hidden">
+        <div className="p-8 sm:p-12 rounded-3xl bg-[#0F0F13] border border-red-500/30 text-center space-y-6 shadow-2xl relative overflow-hidden">
           <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400 flex items-center justify-center mx-auto shadow-[0_0_30px_rgba(239,68,68,0.2)]">
             <Lock className="w-8 h-8" />
           </div>
@@ -271,7 +271,7 @@ export default function CreateBlogPostPage() {
               <span>Restricted Module: 403 Forbidden</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-white">Administrator Access Required</h2>
-            <p className="text-sm text-slate-400 max-w-lg mx-auto">
+            <p className="text-sm text-zinc-400 max-w-lg mx-auto">
               Your account is signed in as a <span className="text-cyan-400 font-bold">Field Technician (Staff)</span>.
               Publication authoring is strictly restricted to Executive Administrators.
             </p>
@@ -279,7 +279,7 @@ export default function CreateBlogPostPage() {
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <Link
               href="/admin/bookings"
-              className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shadow-md transition"
+              className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs shadow-md transition"
             >
               Go to Site Jobs &amp; Dispatch →
             </Link>
@@ -292,7 +292,7 @@ export default function CreateBlogPostPage() {
   return (
     <div className="max-w-5xl mx-auto space-y-6">
       {/* 1. Header with Back Button */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-white/[0.08]">
         <div>
           <div className="flex items-center gap-2">
             <span className="text-amber-400 font-bold text-lg">✨</span>
@@ -300,14 +300,14 @@ export default function CreateBlogPostPage() {
               Create Blog Post
             </h1>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-zinc-400 mt-1">
             Write and publish articles, solar maintenance advice, or plant operations news
           </p>
         </div>
 
         <Link
           href="/admin/blogs"
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-300 hover:text-white hover:border-slate-700 transition w-fit"
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#0F0F13] border border-white/[0.08] text-xs font-semibold text-zinc-300 hover:text-white hover:border-white/[0.18] transition w-fit"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Blogs</span>
@@ -322,11 +322,11 @@ export default function CreateBlogPostPage() {
       )}
 
       {/* 2. Metadata Grid */}
-      <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-5">
+      <div className="p-6 rounded-2xl bg-[#0B0B0F]/75 border border-white/[0.08] space-y-5">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {/* Blog Title */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-200 flex items-center gap-1">
+            <label className="text-xs font-bold text-zinc-200 flex items-center gap-1">
               <span>Blog Title</span>
               <span className="text-red-400">*</span>
             </label>
@@ -339,13 +339,13 @@ export default function CreateBlogPostPage() {
                 if (!seoTitle) setSeoTitle(e.target.value);
               }}
               placeholder="e.g. Essential Solar Panel Care Tips Before Monsoon"
-              className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-amber-400 transition"
+              className="w-full px-4 py-2.5 rounded-xl bg-[#08080A] border border-white/[0.08] text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-amber-400 transition"
             />
           </div>
 
           {/* Category */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-200 flex items-center gap-1">
+            <label className="text-xs font-bold text-zinc-200 flex items-center gap-1">
               <span>Category</span>
               <span className="text-red-400">*</span>
             </label>
@@ -355,7 +355,7 @@ export default function CreateBlogPostPage() {
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               placeholder="e.g. Maintenance Guide, Thermal Inspection"
-              className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-amber-400 transition"
+              className="w-full px-4 py-2.5 rounded-xl bg-[#08080A] border border-white/[0.08] text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-amber-400 transition"
             />
             {/* Quick Category Chips */}
             <div className="flex flex-wrap gap-1.5 pt-1">
@@ -367,7 +367,7 @@ export default function CreateBlogPostPage() {
                   className={`text-[10px] px-2 py-0.5 rounded-md font-medium border transition ${
                     category === c
                       ? "bg-amber-400/20 text-amber-300 border-amber-400/40"
-                      : "bg-slate-950 text-slate-400 border-slate-800 hover:text-white"
+                      : "bg-[#08080A] text-zinc-400 border-white/[0.08] hover:text-white"
                   }`}
                 >
                   {c}
@@ -378,43 +378,43 @@ export default function CreateBlogPostPage() {
 
           {/* SEO Meta Title */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-200">SEO Meta Title</label>
+            <label className="text-xs font-bold text-zinc-200">SEO Meta Title</label>
             <input
               type="text"
               value={seoTitle}
               onChange={(e) => setSeoTitle(e.target.value)}
               placeholder="Optimized SEO Title"
-              className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-amber-400 transition"
+              className="w-full px-4 py-2.5 rounded-xl bg-[#08080A] border border-white/[0.08] text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-amber-400 transition"
             />
           </div>
 
           {/* SEO Meta Description */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-200">SEO Meta Description</label>
+            <label className="text-xs font-bold text-zinc-200">SEO Meta Description</label>
             <input
               type="text"
               value={seoDescription}
               onChange={(e) => setSeoDescription(e.target.value)}
               placeholder="Brief summary for search engine snippet..."
-              className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-amber-400 transition"
+              className="w-full px-4 py-2.5 rounded-xl bg-[#08080A] border border-white/[0.08] text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-amber-400 transition"
             />
           </div>
 
           {/* Tags */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-200">Tags (comma separated)</label>
+            <label className="text-xs font-bold text-zinc-200">Tags (comma separated)</label>
             <input
               type="text"
               value={tags}
               onChange={(e) => setTags(e.target.value)}
               placeholder="solar care, dust soiling, pure water, warranty"
-              className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-amber-400 transition"
+              className="w-full px-4 py-2.5 rounded-xl bg-[#08080A] border border-white/[0.08] text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-amber-400 transition"
             />
           </div>
 
           {/* Thumbnail Image (Cloudinary) */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-200 flex items-center justify-between">
+            <label className="text-xs font-bold text-zinc-200 flex items-center justify-between">
               <span className="flex items-center gap-1">
                 <span>Thumbnail Image</span>
                 <span className="text-red-400">*</span>
@@ -435,20 +435,20 @@ export default function CreateBlogPostPage() {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploadingThumbnail}
-                className="px-4 py-2 rounded-xl bg-slate-950 border border-slate-800 hover:border-amber-400 text-xs font-semibold text-slate-200 hover:text-white flex items-center gap-2 transition cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#08080A] border border-white/[0.08] hover:border-amber-400 text-xs font-semibold text-zinc-200 hover:text-white flex items-center gap-2 transition cursor-pointer"
               >
                 <Upload className="w-3.5 h-3.5 text-amber-400" />
                 <span>{uploadingThumbnail ? "Uploading to Cloudinary..." : "Choose File"}</span>
               </button>
 
-              <span className="text-[11px] text-slate-500 truncate flex-1">
+              <span className="text-[11px] text-zinc-500 truncate flex-1">
                 {thumbnailUrl ? "✓ Cloudinary Image Linked" : "No file chosen"}
               </span>
             </div>
 
             {/* Thumbnail Preview */}
             {thumbnailUrl && (
-              <div className="relative mt-2 w-32 h-20 rounded-xl overflow-hidden border border-amber-400/40 bg-slate-950 group">
+              <div className="relative mt-2 w-32 h-20 rounded-xl overflow-hidden border border-amber-400/40 bg-[#08080A] group">
                 <img
                   src={thumbnailUrl}
                   alt="Thumbnail Preview"
@@ -469,22 +469,22 @@ export default function CreateBlogPostPage() {
       </div>
 
       {/* 3. Rich Blog Article Content Editor (Matching Image 1) */}
-      <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-4">
+      <div className="p-6 rounded-2xl bg-[#0B0B0F]/75 border border-white/[0.08] space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="text-amber-400 text-base">✍️</span>
-            <label className="text-xs font-bold text-slate-200">
+            <label className="text-xs font-bold text-zinc-200">
               Blog Article Content <span className="text-red-400">*</span>
             </label>
           </div>
 
           {/* View Tab Switcher: Write vs Preview */}
-          <div className="flex items-center p-1 rounded-xl bg-slate-950 border border-slate-800 text-xs font-semibold w-fit">
+          <div className="flex items-center p-1 rounded-xl bg-[#08080A] border border-white/[0.08] text-xs font-semibold w-fit">
             <button
               type="button"
               onClick={() => setActiveTab("write")}
               className={`px-3 py-1 rounded-lg transition ${
-                activeTab === "write" ? "bg-slate-800 text-white" : "text-slate-400 hover:text-white"
+                activeTab === "write" ? "bg-zinc-900 text-white" : "text-zinc-400 hover:text-white"
               }`}
             >
               Write
@@ -495,7 +495,7 @@ export default function CreateBlogPostPage() {
               className={`px-3 py-1 rounded-lg transition flex items-center gap-1.5 ${
                 activeTab === "preview"
                   ? "bg-amber-400/20 text-amber-300"
-                  : "text-slate-400 hover:text-amber-400"
+                  : "text-zinc-400 hover:text-amber-400"
               }`}
             >
               <Eye className="w-3.5 h-3.5" />
@@ -506,12 +506,12 @@ export default function CreateBlogPostPage() {
 
         {/* Toolbar (Exact look as Image 1) */}
         {activeTab === "write" && (
-          <div className="p-2 rounded-xl bg-slate-950 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div className="p-2 rounded-xl bg-[#08080A] border border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1">
               <button
                 type="button"
                 onClick={() => insertTextAtCursor("<strong>", "</strong>")}
-                className="px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-black transition border border-transparent hover:border-slate-700"
+                className="px-2.5 py-1.5 rounded-lg hover:bg-white/[0.08] text-zinc-300 hover:text-white text-xs font-black transition border border-transparent hover:border-white/[0.18]"
                 title="Bold"
               >
                 B
@@ -520,18 +520,18 @@ export default function CreateBlogPostPage() {
               <button
                 type="button"
                 onClick={() => insertTextAtCursor("<em>", "</em>")}
-                className="px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white text-xs italic font-serif transition border border-transparent hover:border-slate-700"
+                className="px-2.5 py-1.5 rounded-lg hover:bg-white/[0.08] text-zinc-300 hover:text-white text-xs italic font-serif transition border border-transparent hover:border-white/[0.18]"
                 title="Italic"
               >
                 /
               </button>
 
-              <div className="h-4 w-[1px] bg-slate-800 mx-1" />
+              <div className="h-4 w-[1px] bg-zinc-900 mx-1" />
 
               <button
                 type="button"
                 onClick={() => insertTextAtCursor("<h1>", "</h1>")}
-                className="px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-bold transition border border-transparent hover:border-slate-700"
+                className="px-2.5 py-1.5 rounded-lg hover:bg-white/[0.08] text-zinc-300 hover:text-white text-xs font-bold transition border border-transparent hover:border-white/[0.18]"
                 title="Heading 1"
               >
                 H1
@@ -540,7 +540,7 @@ export default function CreateBlogPostPage() {
               <button
                 type="button"
                 onClick={() => insertTextAtCursor("<h2>", "</h2>")}
-                className="px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-bold transition border border-transparent hover:border-slate-700"
+                className="px-2.5 py-1.5 rounded-lg hover:bg-white/[0.08] text-zinc-300 hover:text-white text-xs font-bold transition border border-transparent hover:border-white/[0.18]"
                 title="Heading 2"
               >
                 H2
@@ -549,18 +549,18 @@ export default function CreateBlogPostPage() {
               <button
                 type="button"
                 onClick={() => insertTextAtCursor("<h3>", "</h3>")}
-                className="px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-bold transition border border-transparent hover:border-slate-700"
+                className="px-2.5 py-1.5 rounded-lg hover:bg-white/[0.08] text-zinc-300 hover:text-white text-xs font-bold transition border border-transparent hover:border-white/[0.18]"
                 title="Heading 3"
               >
                 H3
               </button>
 
-              <div className="h-4 w-[1px] bg-slate-800 mx-1" />
+              <div className="h-4 w-[1px] bg-zinc-900 mx-1" />
 
               <button
                 type="button"
                 onClick={() => insertTextAtCursor("<ul>\n  <li>", "</li>\n</ul>")}
-                className="px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white text-xs transition border border-transparent hover:border-slate-700 flex items-center gap-1"
+                className="px-2.5 py-1.5 rounded-lg hover:bg-white/[0.08] text-zinc-300 hover:text-white text-xs transition border border-transparent hover:border-white/[0.18] flex items-center gap-1"
                 title="Bullet List"
               >
                 <span>• List</span>
@@ -569,13 +569,13 @@ export default function CreateBlogPostPage() {
               <button
                 type="button"
                 onClick={() => insertTextAtCursor("<ol>\n  <li>", "</li>\n</ol>")}
-                className="px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white text-xs transition border border-transparent hover:border-slate-700 flex items-center gap-1"
+                className="px-2.5 py-1.5 rounded-lg hover:bg-white/[0.08] text-zinc-300 hover:text-white text-xs transition border border-transparent hover:border-white/[0.18] flex items-center gap-1"
                 title="Numbered List"
               >
                 <span>1. List</span>
               </button>
 
-              <div className="h-4 w-[1px] bg-slate-800 mx-1" />
+              <div className="h-4 w-[1px] bg-zinc-900 mx-1" />
 
               {/* Upload Inline Image via Cloudinary */}
               <input
@@ -589,7 +589,7 @@ export default function CreateBlogPostPage() {
                 type="button"
                 onClick={() => inlineImageInputRef.current?.click()}
                 disabled={uploadingInlineImage}
-                className="px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-amber-400 hover:text-amber-300 text-xs transition border border-transparent hover:border-slate-700 flex items-center gap-1.5"
+                className="px-2.5 py-1.5 rounded-lg hover:bg-white/[0.08] text-amber-400 hover:text-amber-300 text-xs transition border border-transparent hover:border-white/[0.18] flex items-center gap-1.5"
                 title="Upload & Insert Cloudinary Image"
               >
                 <ImageIcon className="w-3.5 h-3.5" />
@@ -599,7 +599,7 @@ export default function CreateBlogPostPage() {
               <button
                 type="button"
                 onClick={() => insertTextAtCursor("<code>", "</code>")}
-                className="px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-mono transition border border-transparent hover:border-slate-700"
+                className="px-2.5 py-1.5 rounded-lg hover:bg-white/[0.08] text-zinc-300 hover:text-white text-xs font-mono transition border border-transparent hover:border-white/[0.18]"
                 title="Code"
               >
                 {"</> Code"}
@@ -628,34 +628,34 @@ export default function CreateBlogPostPage() {
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Write your blog content here... Use the toolbar above or write HTML / Markdown directly."
-              className="w-full p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs sm:text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-amber-400 transition font-mono leading-relaxed resize-y"
+              className="w-full p-4 rounded-xl bg-[#08080A] border border-white/[0.08] text-xs sm:text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-amber-400 transition font-mono leading-relaxed resize-y"
             />
 
             {/* Uploaded Article Images Panel */}
             {articleImages.length > 0 && (
-              <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2.5">
+              <div className="p-3.5 rounded-xl bg-[#08080A]/80 border border-white/[0.08] space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-slate-200 flex items-center gap-1.5">
+                  <span className="font-bold text-zinc-200 flex items-center gap-1.5">
                     <ImageIcon className="w-3.5 h-3.5 text-amber-400" />
                     <span>Uploaded Cloudinary Images (Project: <span className="font-mono text-amber-300">solarshinex/content</span>)</span>
                   </span>
-                  <span className="text-[10px] text-slate-500 font-mono">{articleImages.length} image(s)</span>
+                  <span className="text-[10px] text-zinc-500 font-mono">{articleImages.length} image(s)</span>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2">
                   {articleImages.map((imgUrl, i) => (
                     <div
                       key={i}
-                      className="group relative rounded-xl overflow-hidden border border-slate-800 bg-slate-900 aspect-video shadow-md"
+                      className="group relative rounded-xl overflow-hidden border border-white/[0.08] bg-[#0F0F13] aspect-video shadow-md"
                     >
                       <img src={imgUrl} alt="Article asset" className="w-full h-full object-cover" />
                       <div className="absolute inset-0 bg-black/80 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => {
-                            insertTextAtCursor(`\n<img src="${imgUrl}" alt="Solar Diagram" class="rounded-2xl my-6 w-full object-cover border border-slate-800 shadow-xl" />\n`);
+                            insertTextAtCursor(`\n<img src="${imgUrl}" alt="Solar Diagram" class="rounded-2xl my-6 w-full object-cover border border-white/[0.08] shadow-xl" />\n`);
                           }}
-                          className="px-2 py-1 rounded bg-amber-400 text-slate-950 font-bold text-[10px] hover:bg-amber-300 transition"
+                          className="px-2 py-1 rounded bg-amber-400 text-zinc-950 font-bold text-[10px] hover:bg-amber-300 transition"
                           title="Insert Into Content"
                         >
                           + Insert
@@ -677,7 +677,7 @@ export default function CreateBlogPostPage() {
           </>
         ) : (
           /* Live Preview Box */
-          <div className="p-6 rounded-xl bg-slate-950 border border-slate-800 min-h-[400px]">
+          <div className="p-6 rounded-xl bg-[#08080A] border border-white/[0.08] min-h-[400px]">
             <div className="max-w-3xl mx-auto space-y-4">
               <span className="px-2.5 py-1 rounded-md text-[10px] font-bold bg-amber-400/10 text-amber-300 border border-amber-400/20">
                 {category}
@@ -685,14 +685,14 @@ export default function CreateBlogPostPage() {
               <h1 className="text-2xl sm:text-3xl font-black text-white">{title || "Your Blog Title"}</h1>
 
               {thumbnailUrl && (
-                <div className="rounded-2xl overflow-hidden border border-slate-800 my-4 max-h-80 w-full">
+                <div className="rounded-2xl overflow-hidden border border-white/[0.08] my-4 max-h-80 w-full">
                   <img src={thumbnailUrl} alt={title} className="w-full h-full object-cover" />
                 </div>
               )}
 
               <div
-                className="prose prose-invert max-w-none text-slate-300 text-sm leading-relaxed space-y-4 [&>h2]:text-xl [&>h2]:font-bold [&>h2]:text-white [&>h2]:pt-4 [&>h3]:text-base [&>h3]:font-bold [&>h3]:text-amber-400 [&>p]:leading-relaxed [&>ul]:list-disc [&>ul]:pl-5 [&>ol]:list-decimal [&>ol]:pl-5 [&>blockquote]:border-l-2 [&>blockquote]:border-amber-400 [&>blockquote]:pl-4 [&>blockquote]:italic [&>blockquote]:text-slate-400"
-                dangerouslySetInnerHTML={{ __html: content || "<p class='text-slate-500 italic'>No content written yet...</p>" }}
+                className="prose prose-invert max-w-none text-zinc-300 text-sm leading-relaxed space-y-4 [&>h2]:text-xl [&>h2]:font-bold [&>h2]:text-white [&>h2]:pt-4 [&>h3]:text-base [&>h3]:font-bold [&>h3]:text-amber-400 [&>p]:leading-relaxed [&>ul]:list-disc [&>ul]:pl-5 [&>ol]:list-decimal [&>ol]:pl-5 [&>blockquote]:border-l-2 [&>blockquote]:border-amber-400 [&>blockquote]:pl-4 [&>blockquote]:italic [&>blockquote]:text-zinc-400"
+                dangerouslySetInnerHTML={{ __html: content || "<p class='text-zinc-500 italic'>No content written yet...</p>" }}
               />
             </div>
           </div>
@@ -700,8 +700,8 @@ export default function CreateBlogPostPage() {
       </div>
 
       {/* 4. Bottom Publishing Bar */}
-      <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400">
+      <div className="p-5 rounded-2xl bg-[#0B0B0F]/75 border border-white/[0.08] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-400">
           <div className="flex items-center gap-2">
             <User className="w-3.5 h-3.5 text-amber-400" />
             <span>Author:</span>
@@ -709,7 +709,7 @@ export default function CreateBlogPostPage() {
               type="text"
               value={authorName}
               onChange={(e) => setAuthorName(e.target.value)}
-              className="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-white text-xs w-36 focus:outline-none focus:border-amber-400"
+              className="px-2.5 py-1 rounded-lg bg-[#08080A] border border-white/[0.08] text-white text-xs w-36 focus:outline-none focus:border-amber-400"
             />
           </div>
 
@@ -721,7 +721,7 @@ export default function CreateBlogPostPage() {
               value={readTime}
               onChange={(e) => setReadTime(e.target.value)}
               placeholder="e.g. 5 min read"
-              className="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-white text-xs w-28 focus:outline-none focus:border-amber-400"
+              className="px-2.5 py-1 rounded-lg bg-[#08080A] border border-white/[0.08] text-white text-xs w-28 focus:outline-none focus:border-amber-400"
             />
           </div>
         </div>
@@ -731,7 +731,7 @@ export default function CreateBlogPostPage() {
             type="button"
             onClick={() => handleSubmit("DRAFT")}
             disabled={saving}
-            className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer"
+            className="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-semibold transition cursor-pointer"
           >
             Save as Draft
           </button>
@@ -740,16 +740,16 @@ export default function CreateBlogPostPage() {
             type="button"
             onClick={() => handleSubmit("PUBLISHED")}
             disabled={saving}
-            className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs flex items-center gap-2 transition shadow-[0_0_25px_rgba(245,158,11,0.3)] active:scale-95 cursor-pointer"
+            className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs flex items-center gap-2 transition shadow-[0_0_25px_rgba(245,158,11,0.3)] active:scale-95 cursor-pointer"
           >
             {saving ? (
               <>
-                <div className="w-3.5 h-3.5 rounded-full border-2 border-slate-950 border-t-transparent animate-spin" />
+                <div className="w-3.5 h-3.5 rounded-full border-2 border-[#08080A] border-t-transparent animate-spin" />
                 <span>Publishing Article...</span>
               </>
             ) : (
               <>
-                <Sparkles className="w-3.5 h-3.5 text-slate-950" />
+                <Sparkles className="w-3.5 h-3.5 text-zinc-950" />
                 <span>Publish Blog Post</span>
               </>
             )}

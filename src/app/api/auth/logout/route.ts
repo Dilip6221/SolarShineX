@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { clearAuthCookies } from "@/lib/auth";
 
 export async function POST() {
   const response = NextResponse.json({
@@ -6,13 +7,7 @@ export async function POST() {
     message: "Logged out successfully",
   });
 
-  // Clear 1-year session cookie
-  response.cookies.set({
-    name: "ssx_session",
-    value: "",
-    maxAge: 0,
-    path: "/",
-  });
+  clearAuthCookies(response);
 
   return response;
 }

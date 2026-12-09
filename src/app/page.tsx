@@ -1,20 +1,22 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { X, Calendar } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import HeroSection from "@/components/HeroSection";
 import SolarCalculator from "@/components/SolarCalculator";
 import ServicesSection from "@/components/ServicesSection";
-import ProductsSection from "@/components/ProductsSection";
-import BeforeAfterComparison from "@/components/BeforeAfterComparison";
-import AmcPlans from "@/components/AmcPlans";
+import GoogleReviewsSection from "@/components/GoogleReviewsSection";
 import AboutSection from "@/components/AboutSection";
 import ContactSection from "@/components/ContactSection";
 import BookingModal from "@/components/BookingModal";
 import LoginDrawer from "@/components/LoginDrawer";
 import Footer from "@/components/Footer";
+import { ScrollProgressBeam } from "@/components/Reveal";
 
 export default function Home() {
+  const router = useRouter();
   const [bookingOpen, setBookingOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<{
@@ -26,6 +28,7 @@ export default function Home() {
   const [selectedCapacity, setSelectedCapacity] = useState(5);
   const [selectedService, setSelectedService] = useState("ONE_TIME_CLEANING");
   const [selectedPrice, setSelectedPrice] = useState(999);
+  const [welcomeBanner, setWelcomeBanner] = useState(false);
 
   // Restore user session via dual persistence (LocalStorage + Server Cookie)
   useEffect(() => {
@@ -48,6 +51,13 @@ export default function Home() {
           setCurrentUser(data.user);
           try {
             localStorage.setItem("ssx_user_session", JSON.stringify(data.user));
+          } catch (e) {}
+        } else {
+          setCurrentUser(null);
+          try {
+            localStorage.removeItem("ssx_user_session");
+            localStorage.removeItem("ssx_admin_last_activity");
+            window.dispatchEvent(new Event("ssx-session-cleared"));
           } catch (e) {}
         }
       })
@@ -75,6 +85,22 @@ export default function Home() {
     handleScrollToHash();
     window.addEventListener("hashchange", handleScrollToHash);
     return () => window.removeEventListener("hashchange", handleScrollToHash);
+  }, []);
+
+  // Detect 1-click WhatsApp Welcome Magic Login (?welcome=1)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("welcome") === "1") {
+      setWelcomeBanner(true);
+      if (params.get("book") === "1") {
+        setBookingOpen(true);
+      }
+      const cleanHash = window.location.hash || "#services";
+      window.history.replaceState(null, "", `${window.location.pathname}${cleanHash}`);
+      const timer = setTimeout(() => setWelcomeBanner(false), 9000);
+      return () => clearTimeout(timer);
+    }
   }, []);
 
   const handleLoginSuccess = (user: { phone: string; name: string; role: string }) => {
@@ -115,22 +141,10 @@ export default function Home() {
     setBookingOpen(true);
   };
 
-  const handlePlanSelect = (planName: string, price: number) => {
-    const serviceTypeKey =
-      planName.toLowerCase().includes("basic")
-        ? "AMC_QUARTERLY"
-        : planName.toLowerCase().includes("pro")
-        ? "AMC_MONTHLY"
-        : "ONE_TIME_CLEANING";
-
-    setSelectedService(serviceTypeKey);
-    setSelectedPrice(price);
-    setBookingOpen(true);
-  };
-
   return (
-    <main className="min-h-screen flex flex-col bg-[#08080A] text-zinc-100">
-      {/* Premium Header with Logo & all 7 navigation options */}
+    <main className="min-h-screen flex flex-col bg-[#08080A] text-zinc-100 relative">
+      <ScrollProgressBeam />
+      {/* Premium Header with Logo & all navigation options */}
       <Navbar
         onOpenBooking={handleOpenBooking}
         onOpenLogin={() => setLoginOpen(true)}
@@ -155,14 +169,11 @@ export default function Home() {
         }}
       />
 
-      {/* Products Section */}
-      <ProductsSection onInquire={handleOpenBooking} />
+      {/* Products Section (Temporarily Hidden) */}
+      {/* <ProductsSection onInquire={handleOpenBooking} /> */}
 
-      {/* Before / After Technical Comparison */}
-      <BeforeAfterComparison />
-
-      {/* AMC Maintenance Plans */}
-      <AmcPlans onSelectPlan={handlePlanSelect} />
+      {/* Google & Verified Customer Reviews */}
+      <GoogleReviewsSection />
 
       {/* About Us */}
       <AboutSection />
@@ -180,6 +191,7 @@ export default function Home() {
         initialCapacity={selectedCapacity}
         initialService={selectedService}
         initialPrice={selectedPrice}
+        currentUser={currentUser}
       />
 
       {/* Phone / Mobile OTP Login Drawer (Zero Email • Slides from Right) */}
@@ -188,6 +200,51 @@ export default function Home() {
         onClose={() => setLoginOpen(false)}
         onLoginSuccess={handleLoginSuccess}
       />
+
+      {/* First-Time WhatsApp Magic Login Welcome Toast */}
+      {welcomeBanner && (
+        <div className="fixed bottom-5 right-5 left-5 sm:left-auto z-50 max-w-md rounded-2xl bg-[#0B0B10]/95 backdrop-blur-xl border border-amber-400/40 shadow-[0_20px_55px_rgba(0,0,0,0.9)] p-4 flex items-start gap-3.5 animate-in slide-in-from-bottom-4 duration-300">
+          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400/20 to-amber-500/5 border border-amber-400/30 flex items-center justify-center p-1.5 shrink-0">
+            <img
+              src="/solarshinexmain.png"
+              alt="SolarShineX"
+              className="w-full h-full object-contain"
+            />
+          </div>
+          <div className="flex-1 min-w-0 space-y-1">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[10px] font-black uppercase tracking-widest text-amber-400">
+                SolarShineX Concierge
+              </span>
+            </div>
+            <div className="text-xs font-black text-white">
+              Welcome to SolarShineX{currentUser?.name ? `, ${currentUser.name}` : ""}
+            </div>
+            <p className="text-[11px] text-zinc-300 leading-relaxed">
+              Discover our professional cleaning and maintenance services. Explore our service packages and conveniently book a time slot that works best for you.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setWelcomeBanner(false);
+                handleOpenBooking();
+              }}
+              className="mt-1.5 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-zinc-950 text-[11px] font-black transition cursor-pointer shadow-sm"
+            >
+              <Calendar className="w-3 h-3" />
+              <span>Book Cleaning Now</span>
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => setWelcomeBanner(false)}
+            className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
+            aria-label="Close welcome notification"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
     </main>
   );
 }

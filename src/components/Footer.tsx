@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { Phone, Mail, MapPin } from "lucide-react";
+import { SITE_CONTACT } from "@/lib/siteConfig";
 
 interface ServiceItem {
   id: number | string;
@@ -13,11 +14,13 @@ interface ServiceItem {
 }
 
 const DEFAULT_SERVICES: ServiceItem[] = [
-  { id: 1, slug: "soft-water-wash", title: "Zero-Mineral Soft Water Jet Wash" },
-  { id: 2, slug: "thermal-drone-scan", title: "Thermal Drone Hotspot AI Scan" },
-  { id: 3, slug: "inverter-electrical-health", title: "Inverter & DC Electrical Telemetry" },
-  { id: 4, slug: "turnkey-solar-amc", title: "Turnkey Annual Solar AMC" },
-  { id: 5, slug: "whatsapp-telemetry-proof", title: "Before & After WhatsApp Telemetry" },
+  { id: 1, slug: "residential-cleaning", title: "Residential Cleaning" },
+  { id: 2, slug: "commercial-cleaning", title: "Commercial Cleaning" },
+  { id: 3, slug: "office-cleaning", title: "Office Cleaning" },
+  { id: 4, slug: "hospital-cleaning", title: "Hospital Cleaning" },
+  { id: 5, slug: "factory-cleaning", title: "Factory Cleaning" },
+  { id: 6, slug: "industrial-cleaning", title: "Industrial Cleaning" },
+  { id: 7, slug: "solar-amc", title: "Solar AMC" },
 ];
 
 export default function Footer() {
@@ -95,25 +98,25 @@ export default function Footer() {
             </Link>
 
             <p className="max-w-sm text-sm leading-relaxed text-white/60">
-              Demineralized pure-water washing, robotic crawlers, and FLIR aerial
-              radiometric thermography restoring peak solar generation across residential,
-              commercial, and utility plants in Gujarat.
+              Demineralized pure-water solar panel washing (&lt; 30 PPM TDS) and
+              scheduled Annual Maintenance Contracts (AMC) restoring peak solar
+              generation across residential, commercial, hospital, and industrial rooftops.
             </p>
 
             <div className="pt-2 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 text-xs text-white/60">
               <a
-                href="tel:+919274371058"
+                href={SITE_CONTACT.phoneTelHref}
                 className="inline-flex items-center gap-2 hover:text-[#d4b27a] transition-colors"
               >
                 <Phone className="w-3.5 h-3.5 text-[#d4b27a] shrink-0" />
-                <span>+91 92743 71058</span>
+                <span>{SITE_CONTACT.phoneDisplay}</span>
               </a>
               <a
-                href="mailto:yavixenergy@gmail.com"
+                href={SITE_CONTACT.emailMailtoHref}
                 className="inline-flex items-center gap-2 hover:text-[#d4b27a] transition-colors"
               >
                 <Mail className="w-3.5 h-3.5 text-[#d4b27a] shrink-0" />
-                <span>yavixenergy@gmail.com</span>
+                <span>{SITE_CONTACT.email}</span>
               </a>
             </div>
           </div>
@@ -124,11 +127,10 @@ export default function Footer() {
               Services
             </h3>
             <ul className="mt-6 space-y-3">
-              {services.slice(0, 6).map((service) => (
+              {services.slice(0, 7).map((service) => (
                 <li key={service.id}>
                   <Link
-                    href="/#services"
-                    onClick={(e) => handleNavClick(e, "services")}
+                    href={`/services/${service.slug}`}
                     className="group relative text-white/70 transition-colors hover:text-[#f8f5f0] text-sm inline-block"
                   >
                     <span>{service.title}</span>
@@ -206,8 +208,8 @@ export default function Footer() {
             </div>
 
             <p className="mt-6 max-w-xs text-sm text-white/60">
-              Stay connected for our latest solar yield optimizations, robotic
-              crawler field tests, and drone thermography case studies.
+              Stay connected for our latest rooftop solar cleanups, pure-water
+              field transformations, and seasonal AMC maintenance guides.
             </p>
 
             <div className="pt-2 flex items-start gap-2 text-xs text-white/60">
@@ -228,7 +230,15 @@ export default function Footer() {
       {/* Bottom Bar: Copyright & Back To Top */}
       <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
         <div className="flex flex-col items-center justify-between gap-4 border-t border-white/10 pb-16 pt-6 text-xs text-white/60 md:flex-row md:pb-6">
-          <p> © 2026 <span className="text-[#d4b27a]"> SolarShineX.</span> All Rights Reserved.</p>
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+            <p>© 2026 <span className="text-[#d4b27a]">SolarShineX.</span> All Rights Reserved.</p>
+            <Link href="/privacy-policy" className="hover:text-[#d4b27a] transition-colors">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="hover:text-[#d4b27a] transition-colors">
+              Terms &amp; Service Policy
+            </Link>
+          </div>
           <button
             type="button"
             onClick={scrollToTop}

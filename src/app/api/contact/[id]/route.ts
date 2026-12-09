@@ -2,11 +2,19 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthRole } from "@/lib/auth";
 
+const ALLOWED_INQUIRY_STATUSES = ["PENDING", "CONTACTED", "CONVERTED", "ARCHIVED"];
+
 export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // RBAC: Only ADMIN or TECHNICIAN can update customer lead status/notes
+    const authCheck = await requireAuthRole(request, ["ADMIN", "TECHNICIAN"]);
+    if (!authCheck.authorized) {
+      return authCheck.response;
+    }
+
     const { id } = await params;
     const inquiryId = parseInt(id);
 
@@ -16,6 +24,10 @@ export async function PUT(
 
     const body = await request.json();
     const { status, message } = body;
+
+    if (status && !ALLOWED_INQUIRY_STATUSES.includes(status)) {
+      return NextResponse.json({ error: "Invalid inquiry status" }, { status: 400 });
+    }
 
     const dataToUpdate: any = {};
     if (status) dataToUpdate.status = status;

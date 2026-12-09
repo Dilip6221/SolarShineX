@@ -15,6 +15,8 @@ import Footer from "@/components/Footer";
 import BookingModal from "@/components/BookingModal";
 import LoginDrawer from "@/components/LoginDrawer";
 import BlogLikeButton from "@/components/BlogLikeButton";
+import { SITE_CONTACT } from "@/lib/siteConfig";
+import { Reveal, ScrollProgressBeam } from "@/components/Reveal";
 
 interface BlogPost {
   id: number;
@@ -184,7 +186,9 @@ export default function BlogDetailClient({ slug }: { slug: string }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#08080A] text-slate-100 flex flex-col justify-between selection:bg-amber-400 selection:text-black">
+    <div className="min-h-screen bg-[#08080A] text-slate-100 flex flex-col justify-between selection:bg-amber-400 selection:text-black relative">
+      <ScrollProgressBeam />
+
       {/* 1. Full-Featured Main Navbar with All Options */}
       <Navbar
         onOpenBooking={() => setBookingOpen(true)}
@@ -194,10 +198,11 @@ export default function BlogDetailClient({ slug }: { slug: string }) {
       />
 
       {/* 2. Main Content Container (Widened to max-w-7xl for expansive premium layout) */}
-      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-12 sm:space-y-16 w-full">
+      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-12 sm:space-y-16 w-full overflow-x-clip">
         {/* Article Reader Wrapper (max-w-5xl for spacious reading & cinematic hero image) */}
         <div className="max-w-5xl mx-auto w-full space-y-8 sm:space-y-10">
           {/* Breadcrumb Navigation */}
+          <Reveal variant="up">
           <nav className="flex items-center gap-2 text-xs text-slate-400">
             <Link href="/" className="hover:text-amber-400 transition">
               Home
@@ -246,19 +251,23 @@ export default function BlogDetailClient({ slug }: { slug: string }) {
               />
             </div>
           </div>
+          </Reveal>
 
           {/* Featured Hero Banner Image (Image 5 Reference) */}
           {blog.thumbnailUrl && (
+            <Reveal variant="scale" delay={90}>
             <div className="relative w-full h-[320px] sm:h-[480px] md:h-[540px] rounded-3xl overflow-hidden border border-white/10 shadow-2xl bg-slate-950">
               <img
                 src={blog.thumbnailUrl}
                 alt={blog.title}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover animate-ssx-kenburns"
               />
             </div>
+            </Reveal>
           )}
 
           {/* 3. Blog Body Article Content (Image 4 Reference) */}
+          <Reveal variant="up" delay={120}>
           <article
             className="prose prose-invert max-w-none text-slate-200 text-sm sm:text-base md:text-[17px] leading-relaxed space-y-6 pt-4
             [&>h2]:text-2xl sm:[&>h2]:text-3xl [&>h2]:font-black [&>h2]:text-white [&>h2]:tracking-tight [&>h2]:pt-8 [&>h2]:pb-2 [&>h2]:border-b [&>h2]:border-white/[0.08]
@@ -271,9 +280,11 @@ export default function BlogDetailClient({ slug }: { slug: string }) {
             [&>img]:rounded-3xl [&>img]:border [&>img]:border-white/10 [&>img]:shadow-2xl [&>img]:my-8 [&>img]:w-full [&>img]:object-cover"
             dangerouslySetInnerHTML={{ __html: blog.content }}
           />
+          </Reveal>
 
           {/* 4. Action Banner / CTA Box (Booking Cleaning & Call Options Only) */}
-          <div className="p-8 sm:p-10 rounded-3xl bg-gradient-to-br from-[#1c1809] to-[#0d0d12] border border-amber-500/30 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-6 shadow-[0_0_40px_rgba(245,158,11,0.1)]">
+          <Reveal variant="scale">
+          <div className="p-8 sm:p-10 rounded-3xl bg-gradient-to-br from-[#1c1809] to-[#0d0d12] border border-amber-500/30 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-6 shadow-[0_0_40px_rgba(245,158,11,0.1)] ssx-sheen">
             <div className="space-y-2 max-w-xl">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/40">
                 <Sparkles className="w-3 h-3" />
@@ -300,19 +311,21 @@ export default function BlogDetailClient({ slug }: { slug: string }) {
 
               {/* CALL BUTTON */}
               <a
-                href="tel:+919274371058"
+                href={SITE_CONTACT.phoneTelHref}
                 className="w-full sm:w-auto px-6 py-3.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(245,158,11,0.35)] transition active:scale-95"
               >
                 <Phone className="w-4 h-4 text-slate-950" />
-                <span>Call: 92743 71058</span>
+                <span>Call: {SITE_CONTACT.phoneSpaced}</span>
               </a>
             </div>
           </div>
+          </Reveal>
         </div>
 
         {/* 5. Related Blog Section (Full Width max-w-7xl with Luxury Obsidian Card Design) */}
         {relatedPosts.length > 0 && (
           <section id="related-blogs" className="w-full pt-12 sm:pt-16 border-t border-white/[0.08] space-y-8">
+            <Reveal variant="up">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
               <div>
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase bg-amber-400/10 text-amber-400 border border-amber-400/20 mb-2">
@@ -331,12 +344,13 @@ export default function BlogDetailClient({ slug }: { slug: string }) {
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
+            </Reveal>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-              {relatedPosts.map((b) => (
+              {relatedPosts.map((b, idx) => (
+                <Reveal key={b.id} variant="up" delay={(idx % 3) * 100}>
                 <article
-                  key={b.id}
-                  className="group relative rounded-[28px] border border-white/[0.08] bg-[#0e0e13] hover:border-amber-400/40 transition-all duration-300 flex flex-col justify-between overflow-hidden shadow-2xl hover:shadow-[0_12px_40px_rgba(245,158,11,0.15)]"
+                  className="h-full group relative rounded-[28px] border border-white/[0.08] bg-[#0e0e13] hover:border-amber-400/40 transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between overflow-hidden shadow-2xl hover:shadow-[0_12px_40px_rgba(245,158,11,0.15)] ssx-sheen"
                 >
                   {/* 1. Article Image Card with Dynamic DB Thumbnail & Overlays */}
                   <div className="p-3 pb-0">
@@ -392,6 +406,7 @@ export default function BlogDetailClient({ slug }: { slug: string }) {
                     </div>
                   </div>
                 </article>
+                </Reveal>
               ))}
             </div>
           </section>

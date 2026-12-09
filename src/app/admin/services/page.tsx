@@ -1,189 +1,103 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
-  Wrench,
   Plus,
   Edit2,
   Trash2,
-  Check,
-  X,
   Eye,
   EyeOff,
+  Wrench,
   Sparkles,
+  Droplets,
+  ThermometerSun,
+  Activity,
+  ShieldCheck,
+  MessageCircle,
+  Zap,
+  Sun,
+  Award,
   CheckCircle2,
   LayoutGrid,
   Table as TableIcon,
-  Tag,
+  ExternalLink,
+  Star,
+  Layers,
+  Package,
+  Video,
 } from "lucide-react";
 import DataTable, { Column } from "@/components/admin/DataTable";
-import { resolveServiceIcon, DynamicService } from "@/components/ServicesSection";
+import type { RichServicePayload } from "@/lib/serviceContent";
 
-const AVAILABLE_ICONS = [
-  { name: "Droplets", label: "Water / Soft Jet Wash", color: "text-emerald-400", bg: "bg-emerald-500/10", border: "border-emerald-500/20" },
-  { name: "Flame", label: "Thermal / Radiometric Drone", color: "text-amber-400", bg: "bg-amber-500/10", border: "border-amber-500/20" },
-  { name: "Activity", label: "Telemetry / Inverter Check", color: "text-sky-400", bg: "bg-sky-500/10", border: "border-sky-500/20" },
-  { name: "ShieldCheck", label: "Insured Asset AMC", color: "text-emerald-400", bg: "bg-emerald-500/10", border: "border-emerald-500/20" },
-  { name: "FileCheck", label: "WhatsApp Report / Audit", color: "text-purple-400", bg: "bg-purple-500/10", border: "border-purple-500/20" },
-  { name: "Zap", label: "Electrical / High Power", color: "text-amber-400", bg: "bg-amber-500/10", border: "border-amber-500/20" },
-  { name: "Sparkles", label: "Nano Coating & Seal", color: "text-amber-300", bg: "bg-amber-400/10", border: "border-amber-400/20" },
-  { name: "Sun", label: "Solar Photovoltaic Array", color: "text-yellow-400", bg: "bg-yellow-500/10", border: "border-yellow-500/20" },
-  { name: "Wrench", label: "Mechanical Fasteners", color: "text-zinc-300", bg: "bg-zinc-500/10", border: "border-zinc-500/20" },
-  { name: "Cpu", label: "Sensors & Diagnostics", color: "text-cyan-400", bg: "bg-cyan-500/10", border: "border-cyan-500/20" },
-];
+function resolveServiceIcon(iconName: string) {
+  switch (iconName) {
+    case "Droplets":
+      return Droplets;
+    case "ThermometerSun":
+      return ThermometerSun;
+    case "Activity":
+      return Activity;
+    case "ShieldCheck":
+      return ShieldCheck;
+    case "MessageCircle":
+      return MessageCircle;
+    case "Sparkles":
+      return Sparkles;
+    case "Zap":
+      return Zap;
+    case "Wrench":
+      return Wrench;
+    case "Sun":
+      return Sun;
+    case "Award":
+      return Award;
+    default:
+      return Sparkles;
+  }
+}
 
-export default function ServicesManagementPage() {
-  const [currentUserRole, setCurrentUserRole] = useState<string>("ADMIN");
-  const [services, setServices] = useState<DynamicService[]>([]);
+export default function AdminServicesPage() {
+  const router = useRouter();
+  const [services, setServices] = useState<RichServicePayload[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<"GRID" | "TABLE">("GRID");
+  const [currentUserRole, setCurrentUserRole] = useState<string | null>(null);
 
-  // Fetch current role
+  const isTechnician = currentUserRole === "TECHNICIAN";
+
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem("ssx_user_session");
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed?.role) setCurrentUserRole(parsed.role);
-      }
-    } catch {}
-
-    fetch("/api/auth/me", { credentials: "include" })
-      .then((r) => r.json())
+    fetch("/api/auth/me")
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data?.authenticated && data?.user?.role) {
+        if (data?.user?.role) {
           setCurrentUserRole(data.user.role);
         }
       })
       .catch(() => {});
   }, []);
 
-  const isTechnician = currentUserRole === "TECHNICIAN";
-
-  // Modal State
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingService, setEditingService] = useState<DynamicService | null>(null);
-  const [serviceForm, setServiceForm] = useState({
-    title: "",
-    slug: "",
-    badge: "Core Engineering",
-    shortDesc: "",
-    description: "",
-    icon: "Droplets",
-    price: 999,
-    order: 1,
-    isActive: true,
-    features: "",
-  });
-  const [saving, setSaving] = useState(false);
-
-  const fetchServices = async () => {
+  const fetchServices = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch("/api/services?all=true");
-      const data = await res.json();
-      if (data?.services) {
-        setServices(data.services);
+      if (res.ok) {
+        const data = await res.json();
+        setServices(data.services || []);
       }
     } catch (err) {
-      console.error("Error fetching services:", err);
+      console.error("Failed to fetch services:", err);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchServices();
-  }, []);
+  }, [fetchServices]);
 
-  const handleOpenAdd = () => {
-    setEditingService(null);
-    setServiceForm({
-      title: "",
-      slug: "",
-      badge: "Core Engineering",
-      shortDesc: "",
-      description: "",
-      icon: "Droplets",
-      price: 999,
-      order: services.length + 1,
-      isActive: true,
-      features: "TDS < 30 PPM Pure Demineralized Water\nNano-Coating & AR Seal Safe\nZero Calcium Lime Residue",
-    });
-    setIsModalOpen(true);
-  };
-
-  const handleOpenEdit = (s: DynamicService) => {
-    setEditingService(s);
-    setServiceForm({
-      title: s.title,
-      slug: s.slug,
-      badge: s.badge || "Core Engineering",
-      shortDesc: s.shortDesc || "",
-      description: s.description || "",
-      icon: s.icon || "Droplets",
-      price: s.price ?? 0,
-      order: s.order || 1,
-      isActive: s.isActive,
-      features: Array.isArray(s.features) ? s.features.join("\n") : "",
-    });
-    setIsModalOpen(true);
-  };
-
-  const handleSaveService = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isTechnician) {
-      alert("Access Restricted: Creating or modifying services requires Administrator clearance.");
-      return;
-    }
-    if (!serviceForm.title.trim() || !serviceForm.description.trim()) {
-      alert("Please provide both Title and Technical Description.");
-      return;
-    }
-
-    setSaving(true);
-    try {
-      const selectedIcon = AVAILABLE_ICONS.find((i) => i.name === serviceForm.icon) || AVAILABLE_ICONS[0];
-      const payload = {
-        title: serviceForm.title,
-        slug: serviceForm.slug,
-        badge: serviceForm.badge,
-        shortDesc: serviceForm.shortDesc,
-        description: serviceForm.description,
-        icon: serviceForm.icon,
-        iconColor: selectedIcon.color,
-        bgColor: selectedIcon.bg,
-        borderColor: selectedIcon.border,
-        price: Number(serviceForm.price) || null,
-        order: Number(serviceForm.order) || 1,
-        isActive: serviceForm.isActive,
-        features: serviceForm.features.split("\n").map((f) => f.trim()).filter(Boolean),
-      };
-
-      const url = editingService ? `/api/services/${editingService.id}` : "/api/services";
-      const method = editingService ? "PUT" : "POST";
-
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      if (res.ok) {
-        setIsModalOpen(false);
-        await fetchServices();
-      } else {
-        const err = await res.json();
-        alert(err.error || "Failed to save service");
-      }
-    } catch (err: any) {
-      alert("Error saving service: " + err.message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleToggleActive = async (s: DynamicService) => {
+  const handleToggleActive = async (s: RichServicePayload) => {
     if (isTechnician) {
       alert("Access Restricted: Only Administrators can toggle active visibility of services.");
       return;
@@ -204,12 +118,34 @@ export default function ServicesManagementPage() {
     }
   };
 
-  const handleDeleteService = async (s: DynamicService) => {
+  const handleToggleFeatured = async (s: RichServicePayload) => {
+    if (isTechnician) return;
+    try {
+      const res = await fetch(`/api/services/${s.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isFeatured: !s.isFeatured }),
+      });
+      if (res.ok) {
+        setServices((prev) =>
+          prev.map((item) => (item.id === s.id ? { ...item, isFeatured: !item.isFeatured } : item))
+        );
+      }
+    } catch (err) {
+      console.error("Failed to toggle featured:", err);
+    }
+  };
+
+  const handleDeleteService = async (s: RichServicePayload) => {
     if (isTechnician) {
       alert("Access Restricted: Only Administrators can delete services from the catalog.");
       return;
     }
-    if (!confirm(`Are you sure you want to delete service "${s.title}"?\nThis will remove it from the Navbar and Homepage.`)) {
+    if (
+      !confirm(
+        `Delete service "${s.title}"?\nThis deletes its dynamic /services/${s.slug} page, Homepage card, Navbar entry, and uploaded Cloudinary assets.`
+      )
+    ) {
       return;
     }
 
@@ -220,27 +156,39 @@ export default function ServicesManagementPage() {
       } else {
         alert("Failed to delete service");
       }
-    } catch (err) {
+    } catch {
       alert("Error deleting service");
     }
   };
 
-  // DataTable Columns for Table View
-  const columns: Column<DynamicService>[] = [
+  const columns: Column<RichServicePayload>[] = [
     {
       key: "title",
-      header: "Service Title & Icon",
+      header: "Service & Cover",
       sortable: true,
       render: (row) => {
         const Icon = resolveServiceIcon(row.icon);
         return (
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
-              <Icon className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="font-bold text-white">{row.title}</div>
-              <div className="text-[11px] text-slate-400 font-mono">/{row.slug}</div>
+            {row.coverImageUrl ? (
+              <img
+                src={row.coverImageUrl}
+                alt={row.title}
+                className="w-12 h-9 rounded-lg object-cover border border-white/[0.12] shrink-0"
+              />
+            ) : (
+              <div className="w-10 h-9 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
+                <Icon className="w-4 h-4" />
+              </div>
+            )}
+            <div className="min-w-0">
+              <div className="font-bold text-white flex items-center gap-1.5">
+                <span className="truncate">{row.title}</span>
+                {row.isFeatured && <Star className="w-3 h-3 text-amber-400 fill-amber-400 shrink-0" />}
+              </div>
+              <div className="text-[11px] text-zinc-400 font-mono truncate">
+                /services/{row.slug}
+              </div>
             </div>
           </div>
         );
@@ -248,7 +196,7 @@ export default function ServicesManagementPage() {
     },
     {
       key: "badge",
-      header: "Badge Category",
+      header: "Badge",
       sortable: true,
       render: (row) => (
         <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-amber-400/10 text-amber-400 border border-amber-400/20">
@@ -258,7 +206,7 @@ export default function ServicesManagementPage() {
     },
     {
       key: "price",
-      header: "Starting Price",
+      header: "Starting Rate",
       align: "right",
       sortable: true,
       render: (row) => (
@@ -268,20 +216,15 @@ export default function ServicesManagementPage() {
       ),
     },
     {
-      key: "order",
-      header: "Order",
-      align: "center",
-      sortable: true,
-      render: (row) => <span className="font-mono text-slate-400">#{row.order}</span>,
-    },
-    {
-      key: "features",
-      header: "Specs Count",
+      key: "interactiveSections",
+      header: "CMS Content",
       align: "center",
       render: (row) => (
-        <span className="text-[11px] text-slate-300">
-          {row.features ? row.features.length : 0} deliverables
-        </span>
+        <div className="text-[11px] text-zinc-300 flex items-center justify-center gap-2">
+          <span>{row.interactiveSections?.length || 0} sec</span>
+          <span className="text-zinc-600">•</span>
+          <span>{row.packages?.length || 0} pkg</span>
+        </div>
       ),
     },
     {
@@ -295,10 +238,10 @@ export default function ServicesManagementPage() {
             className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${
               row.isActive
                 ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-                : "bg-slate-800 text-slate-500 border-slate-700"
+                : "bg-zinc-900 text-zinc-500 border-white/[0.12]"
             }`}
           >
-            {row.isActive ? "Active (Live)" : "Disabled"}
+            {row.isActive ? "Active" : "Draft"}
           </span>
         ) : (
           <button
@@ -307,10 +250,10 @@ export default function ServicesManagementPage() {
             className={`px-2.5 py-1 rounded-full text-[10px] font-bold border transition ${
               row.isActive
                 ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20"
-                : "bg-slate-800 text-slate-500 border-slate-700 hover:text-slate-300"
+                : "bg-zinc-900 text-zinc-500 border-white/[0.12] hover:text-zinc-300"
             }`}
           >
-            {row.isActive ? "Active (Live)" : "Disabled (Hidden)"}
+            {row.isActive ? "Live" : "Hidden"}
           </button>
         ),
     },
@@ -318,27 +261,25 @@ export default function ServicesManagementPage() {
       key: "actions",
       header: "Actions",
       align: "center",
-      render: (row) =>
-        isTechnician ? (
+      render: (row) => (
+        <div className="flex items-center justify-center gap-1.5">
+          <Link
+            href={`/services/${row.slug}`}
+            target="_blank"
+            className="p-1.5 rounded-lg text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/20 transition"
+            title="View Live Page"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+          </Link>
           <button
             type="button"
-            onClick={() => handleOpenEdit(row)}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs transition"
-            title="View Specifications"
+            onClick={() => router.push(`/admin/services/edit/${row.id}`)}
+            className="p-1.5 rounded-lg text-zinc-200 bg-zinc-900 hover:bg-zinc-800 border border-white/[0.12] transition"
+            title={isTechnician ? "View Blueprint" : "Edit Service Builder"}
           >
-            <Eye className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Specs</span>
+            {isTechnician ? <Eye className="w-3.5 h-3.5 text-cyan-400" /> : <Edit2 className="w-3.5 h-3.5" />}
           </button>
-        ) : (
-          <div className="flex items-center justify-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => handleOpenEdit(row)}
-              className="p-1.5 rounded-lg text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition"
-              title="Edit Service"
-            >
-              <Edit2 className="w-3.5 h-3.5" />
-            </button>
+          {!isTechnician && (
             <button
               type="button"
               onClick={() => handleDeleteService(row)}
@@ -347,51 +288,50 @@ export default function ServicesManagementPage() {
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
-          </div>
-        ),
+          )}
+        </div>
+      ),
     },
   ];
 
   return (
     <div className="space-y-6">
-      {/* RBAC Technician Read-Only Banner */}
       {isTechnician && (
         <div className="p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-between gap-3 text-cyan-300 text-xs">
           <div className="flex items-center gap-2.5">
             <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse shrink-0" />
             <span>
-              <strong>Staff View Only:</strong> You can inspect active service engineering specifications and pricing.
-              Creating, editing, or deleting services is restricted to Administrators.
+              <strong>Staff View Only:</strong> Inspect active service engineering blueprints and packages. Editing is restricted to Administrators.
             </span>
           </div>
           <span className="px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-400 font-bold uppercase text-[10px] shrink-0 border border-cyan-500/30">
-            Read-Only Mode
+            Read-Only
           </span>
         </div>
       )}
 
-      {/* Top Header */}
+      {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-            Dynamic Services Catalog
+            Dynamic Services CMS
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-zinc-400 mt-1">
             {isTechnician
-              ? "View specifications and client deliverables for all company solar cleaning services"
-              : "Create, modify, and re-order engineering services. Updates appear live on Navbar & Homepage."}
+              ? "View service specifications, video showcases, and package pricing"
+              : "Full CMS builder with Cloudinary video/photo assets — powers /services/[slug], Navbar & Homepage automatically."}
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
-          <div className="flex items-center p-1 rounded-xl bg-slate-900 border border-slate-800">
+          <div className="flex items-center p-1 rounded-xl bg-[#0F0F13] border border-white/[0.08]">
             <button
               type="button"
               onClick={() => setViewMode("GRID")}
               className={`p-1.5 rounded-lg transition ${
                 viewMode === "GRID"
-                  ? "bg-amber-400 text-slate-950 shadow-sm"
-                  : "text-slate-400 hover:text-white"
+                  ? "bg-amber-400 text-zinc-950 shadow-sm"
+                  : "text-zinc-400 hover:text-white"
               }`}
               title="Card Grid View"
             >
@@ -402,8 +342,8 @@ export default function ServicesManagementPage() {
               onClick={() => setViewMode("TABLE")}
               className={`p-1.5 rounded-lg transition ${
                 viewMode === "TABLE"
-                  ? "bg-amber-400 text-slate-950 shadow-sm"
-                  : "text-slate-400 hover:text-white"
+                  ? "bg-amber-400 text-zinc-950 shadow-sm"
+                  : "text-zinc-400 hover:text-white"
               }`}
               title="Data Table View"
             >
@@ -412,19 +352,18 @@ export default function ServicesManagementPage() {
           </div>
 
           {!isTechnician && (
-            <button
-              type="button"
-              onClick={handleOpenAdd}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold transition shadow-lg shadow-amber-400/20"
+            <Link
+              href="/admin/services/create"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-black transition shadow-lg shadow-amber-400/20"
             >
               <Plus className="w-4 h-4" />
               <span>Add New Service</span>
-            </button>
+            </Link>
           )}
         </div>
       </div>
 
-      {/* VIEW MODE 1: CARD GRID VIEW */}
+      {/* VIEW MODE 1: CARD GRID */}
       {viewMode === "GRID" ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {services.map((service) => {
@@ -436,139 +375,189 @@ export default function ServicesManagementPage() {
             return (
               <div
                 key={service.id}
-                className={`glass-card rounded-2xl border p-5 flex flex-col justify-between transition-all duration-300 relative ${
+                className={`glass-card rounded-2xl border overflow-hidden flex flex-col justify-between transition-all duration-300 relative ${
                   service.isActive
-                    ? "border-slate-800 hover:border-amber-400/40 bg-slate-900/60"
-                    : "border-slate-800/40 bg-slate-950/40 opacity-60"
+                    ? "border-white/[0.08] hover:border-amber-400/40 bg-[#0B0B0F]/75"
+                    : "border-white/[0.05] bg-[#08080A]/40 opacity-60"
                 }`}
               >
-                <div>
-                  <div className="flex items-start justify-between gap-3 mb-4">
-                    <div
-                      className={`w-11 h-11 rounded-xl ${bgColor} border ${borderColor} flex items-center justify-center ${iconColor} shrink-0`}
-                    >
-                      <Icon className="w-5 h-5" />
+                {/* Cover Banner */}
+                <div className="relative h-36 bg-[#08080A] border-b border-white/[0.08] overflow-hidden">
+                  {service.coverImageUrl ? (
+                    <img
+                      src={service.coverImageUrl}
+                      alt={service.title}
+                      className="w-full h-full object-cover opacity-85"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#141419] to-[#08080A]">
+                      <Icon className={`w-10 h-10 opacity-30 ${iconColor}`} />
                     </div>
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#08080A] via-[#08080A]/30 to-transparent" />
 
-                    <div className="flex items-center gap-2">
-                      {service.badge && (
-                        <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-amber-400/10 text-amber-400 border border-amber-400/20">
-                          {service.badge}
+                  <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                    <div
+                      className={`w-8 h-8 rounded-lg ${bgColor} border ${borderColor} backdrop-blur-md flex items-center justify-center ${iconColor}`}
+                    >
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    {service.badge && (
+                      <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#08080A]/85 text-amber-400 border border-amber-400/30 backdrop-blur-md">
+                        {service.badge}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="absolute top-3 right-3 flex items-center gap-1.5">
+                    {!isTechnician && (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleFeatured(service)}
+                        title={service.isFeatured ? "Featured Service" : "Mark Featured"}
+                        className={`p-1.5 rounded-lg border backdrop-blur-md transition ${
+                          service.isFeatured
+                            ? "bg-amber-400/20 text-amber-300 border-amber-400/40"
+                            : "bg-[#08080A]/75 text-zinc-500 border-white/[0.08] hover:text-amber-300"
+                        }`}
+                      >
+                        <Star className={`w-3.5 h-3.5 ${service.isFeatured ? "fill-amber-400" : ""}`} />
+                      </button>
+                    )}
+                    {isTechnician ? (
+                      <span
+                        className={`p-1.5 rounded-lg border text-xs font-bold backdrop-blur-md ${
+                          service.isActive
+                            ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                            : "bg-[#08080A]/80 text-zinc-500 border-white/[0.08]"
+                        }`}
+                      >
+                        {service.isActive ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleActive(service)}
+                        title={service.isActive ? "Active (Click to hide)" : "Hidden (Click to publish)"}
+                        className={`p-1.5 rounded-lg border backdrop-blur-md transition ${
+                          service.isActive
+                            ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30"
+                            : "bg-[#08080A]/80 text-zinc-500 border-white/[0.08] hover:text-zinc-200"
+                        }`}
+                      >
+                        {service.isActive ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[10px] font-mono text-zinc-300">
+                    <span className="px-2 py-0.5 rounded bg-[#08080A]/80 border border-white/[0.08]">
+                      /services/{service.slug}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-[#08080A]/80 border border-white/[0.08]">
+                      #{service.order}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Body */}
+                <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                  <div>
+                    <h4 className="text-base font-bold text-white mb-1">{service.title}</h4>
+                    {service.tagline && (
+                      <p className="text-xs text-amber-400/90 font-medium line-clamp-1 mb-2">
+                        {service.tagline}
+                      </p>
+                    )}
+                    <p className="text-xs text-zinc-400 line-clamp-2 leading-relaxed">
+                      {service.shortDesc || service.description}
+                    </p>
+
+                    {/* Rich CMS Metrics Pills */}
+                    <div className="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-white/[0.08] text-[10px] text-zinc-300 font-semibold">
+                      <span className="px-2 py-1 rounded-md bg-[#08080A] border border-white/[0.08] flex items-center gap-1">
+                        <Layers className="w-3 h-3 text-amber-400" />
+                        {service.interactiveSections?.length || 0} Sections
+                      </span>
+                      <span className="px-2 py-1 rounded-md bg-[#08080A] border border-white/[0.08] flex items-center gap-1">
+                        <Package className="w-3 h-3 text-emerald-400" />
+                        {service.packages?.length || 0} Packages
+                      </span>
+                      {service.heroVideoUrl && (
+                        <span className="px-2 py-1 rounded-md bg-[#08080A] border border-white/[0.08] flex items-center gap-1 text-cyan-300">
+                          <Video className="w-3 h-3" /> Video
                         </span>
                       )}
-                      {isTechnician ? (
-                        <span
-                          className={`p-1.5 rounded-lg border text-xs font-bold ${
-                            service.isActive
-                              ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-                              : "bg-slate-800 text-slate-500 border-slate-700"
-                          }`}
-                          title={service.isActive ? "Active (Live)" : "Hidden"}
-                        >
-                          {service.isActive ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                      {service.features?.length > 0 && (
+                        <span className="px-2 py-1 rounded-md bg-[#08080A] border border-white/[0.08] flex items-center gap-1">
+                          <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                          {service.procedures?.length || service.features.length} Steps
                         </span>
-                      ) : (
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Card Footer */}
+                  <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between gap-2">
+                    <div>
+                      <div className="text-[10px] uppercase font-bold text-zinc-500 tracking-wider">
+                        Starting Rate
+                      </div>
+                      <div className="text-base font-black text-white">
+                        {service.price ? `₹${service.price.toLocaleString("en-IN")}` : "Custom"}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <Link
+                        href={`/services/${service.slug}`}
+                        target="_blank"
+                        className="px-2.5 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/20 text-[11px] font-bold flex items-center gap-1 transition"
+                        title="Open Live Service Page"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>View</span>
+                      </Link>
+                      <Link
+                        href={`/admin/services/edit/${service.id}`}
+                        className="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-100 border border-white/[0.12] text-[11px] font-bold flex items-center gap-1 transition"
+                        title={isTechnician ? "View Blueprint" : "Open Service Builder"}
+                      >
+                        {isTechnician ? (
+                          <>
+                            <Eye className="w-3.5 h-3.5 text-cyan-400" />
+                            <span>Specs</span>
+                          </>
+                        ) : (
+                          <>
+                            <Edit2 className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </>
+                        )}
+                      </Link>
+                      {!isTechnician && (
                         <button
                           type="button"
-                          onClick={() => handleToggleActive(service)}
-                          title={service.isActive ? "Active (Click to hide)" : "Hidden (Click to publish)"}
-                          className={`p-1.5 rounded-lg border transition ${
-                            service.isActive
-                              ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20"
-                              : "bg-slate-800 text-slate-500 border-slate-700 hover:text-slate-300"
-                          }`}
+                          onClick={() => handleDeleteService(service)}
+                          className="p-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 transition"
+                          title="Delete Service"
                         >
-                          {service.isActive ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>
                   </div>
-
-                  <div className="space-y-1 mb-3">
-                    <h4 className="text-base font-bold text-white flex items-center justify-between">
-                      <span>{service.title}</span>
-                      <span className="text-[10px] text-slate-500 font-mono">#{service.order}</span>
-                    </h4>
-                    {service.shortDesc && (
-                      <p className="text-xs text-amber-400/90 font-medium line-clamp-1">
-                        {service.shortDesc}
-                      </p>
-                    )}
-                  </div>
-
-                  <p className="text-xs text-slate-400 line-clamp-3 mb-4 leading-relaxed">
-                    {service.description}
-                  </p>
-
-                  {service.features && service.features.length > 0 && (
-                    <div className="space-y-1.5 mb-4 pt-3 border-t border-slate-800/80">
-                      {service.features.slice(0, 3).map((feat, idx) => (
-                        <div key={idx} className="flex items-center gap-2 text-[11px] text-slate-300">
-                          <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />
-                          <span className="truncate">{feat}</span>
-                        </div>
-                      ))}
-                      {service.features.length > 3 && (
-                        <div className="text-[10px] text-slate-500 pl-5">
-                          +{service.features.length - 3} more specs
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                <div className="pt-4 border-t border-slate-800 flex items-center justify-between mt-auto">
-                  <div>
-                    <div className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">
-                      Starting Rate
-                    </div>
-                    <div className="text-base font-black text-white">
-                      {service.price ? `₹${service.price.toLocaleString("en-IN")}` : "Custom Scope"}
-                    </div>
-                  </div>
-
-                  {isTechnician ? (
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEdit(service)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold transition"
-                      title="View Specifications"
-                    >
-                      <Eye className="w-3.5 h-3.5 text-cyan-400" />
-                      <span>Specifications</span>
-                    </button>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEdit(service)}
-                        className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
-                        title="Edit Service"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteService(service)}
-                        className="p-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 transition"
-                        title="Delete Service"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  )}
                 </div>
               </div>
             );
           })}
         </div>
       ) : (
-        /* VIEW MODE 2: COMMON DATATABLE VIEW */
         <DataTable
           data={services}
           columns={columns}
           rowKey={(s) => s.id}
-          searchPlaceholder="Search services by title, badge, or description..."
+          searchPlaceholder="Search services by title, slug, badge..."
           enableExport={true}
           exportFileName="solarshinex-services-catalog.csv"
           defaultPageSize={10}
@@ -576,205 +565,10 @@ export default function ServicesManagementPage() {
           onRefresh={fetchServices}
           filterTabs={[
             { key: "ALL", label: "All Services", count: services.length },
-            {
-              key: "ACTIVE",
-              label: "Active Only",
-              predicate: (s) => s.isActive,
-            },
-            {
-              key: "HIDDEN",
-              label: "Hidden / Inactive",
-              predicate: (s) => !s.isActive,
-            },
+            { key: "ACTIVE", label: "Live Only", predicate: (s) => s.isActive },
+            { key: "HIDDEN", label: "Hidden / Drafts", predicate: (s) => !s.isActive },
           ]}
         />
-      )}
-
-      {/* ADD / EDIT SERVICE MODAL */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="bg-slate-900 border border-slate-700 w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="p-6 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
-                  <Wrench className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-white">
-                    {isTechnician
-                      ? "Service Specifications (Staff Read-Only)"
-                      : editingService
-                      ? "Edit Dynamic Service"
-                      : "Create New Dynamic Service"}
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    {isTechnician
-                      ? "Technical scope and field deliverables for operational reference"
-                      : "Saves directly to MySQL database and updates Navbar & Homepage"}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveService} className="p-6 overflow-y-auto space-y-4 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5 sm:col-span-2">
-                  <label className="font-bold text-slate-200">Service Title *</label>
-                  <input
-                    type="text"
-                    required
-                    disabled={isTechnician}
-                    value={serviceForm.title}
-                    onChange={(e) => setServiceForm({ ...serviceForm, title: e.target.value })}
-                    placeholder="e.g. Ultra-Pure Deionized Jet Wash"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-600 focus:outline-none focus:border-amber-400 disabled:opacity-70 disabled:cursor-not-allowed"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="font-bold text-slate-200">Badge / Category</label>
-                  <input
-                    type="text"
-                    disabled={isTechnician}
-                    value={serviceForm.badge}
-                    onChange={(e) => setServiceForm({ ...serviceForm, badge: e.target.value })}
-                    placeholder="e.g. Core Engineering, Thermal AI"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-600 focus:outline-none focus:border-amber-400 disabled:opacity-70 disabled:cursor-not-allowed"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="font-bold text-slate-200">Icon Theme</label>
-                  <select
-                    disabled={isTechnician}
-                    value={serviceForm.icon}
-                    onChange={(e) => setServiceForm({ ...serviceForm, icon: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-amber-400 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
-                  >
-                    {AVAILABLE_ICONS.map((i) => (
-                      <option key={i.name} value={i.name}>
-                        {i.name} — {i.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="font-bold text-slate-200">Starting Price (₹)</label>
-                  <input
-                    type="number"
-                    disabled={isTechnician}
-                    value={serviceForm.price}
-                    onChange={(e) => setServiceForm({ ...serviceForm, price: Number(e.target.value) })}
-                    placeholder="e.g. 999"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-600 focus:outline-none focus:border-amber-400 disabled:opacity-70 disabled:cursor-not-allowed"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="font-bold text-slate-200">Display Order</label>
-                  <input
-                    type="number"
-                    disabled={isTechnician}
-                    value={serviceForm.order}
-                    onChange={(e) => setServiceForm({ ...serviceForm, order: Number(e.target.value) })}
-                    placeholder="1, 2, 3..."
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-600 focus:outline-none focus:border-amber-400 disabled:opacity-70 disabled:cursor-not-allowed"
-                  />
-                </div>
-
-                <div className="space-y-1.5 sm:col-span-2">
-                  <label className="font-bold text-slate-200">Short Summary (For Navbar Dropdown)</label>
-                  <input
-                    type="text"
-                    disabled={isTechnician}
-                    value={serviceForm.shortDesc}
-                    onChange={(e) => setServiceForm({ ...serviceForm, shortDesc: e.target.value })}
-                    placeholder="e.g. TDS < 30 PPM pure demineralized wash leaving zero scaling"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-600 focus:outline-none focus:border-amber-400 disabled:opacity-70 disabled:cursor-not-allowed"
-                  />
-                </div>
-
-                <div className="space-y-1.5 sm:col-span-2">
-                  <label className="font-bold text-slate-200">Technical Breakdown (Homepage Card) *</label>
-                  <textarea
-                    required
-                    rows={3}
-                    disabled={isTechnician}
-                    value={serviceForm.description}
-                    onChange={(e) => setServiceForm({ ...serviceForm, description: e.target.value })}
-                    placeholder="Detailed engineering methodology and performance benefits..."
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-600 focus:outline-none focus:border-amber-400 resize-none disabled:opacity-70 disabled:cursor-not-allowed"
-                  />
-                </div>
-
-                <div className="space-y-1.5 sm:col-span-2">
-                  <label className="font-bold text-slate-200">Key Deliverables &amp; Specs (One per line)</label>
-                  <textarea
-                    rows={3}
-                    disabled={isTechnician}
-                    value={serviceForm.features}
-                    onChange={(e) => setServiceForm({ ...serviceForm, features: e.target.value })}
-                    placeholder={"TDS < 30 PPM Pure Water\nFactory AR Coating Protection\nZero Scaling Burn Guarantee"}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-600 focus:outline-none focus:border-amber-400 font-mono text-[11px] disabled:opacity-70 disabled:cursor-not-allowed"
-                  />
-                </div>
-
-                <div className="sm:col-span-2 flex items-center gap-3 pt-2">
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      disabled={isTechnician}
-                      checked={serviceForm.isActive}
-                      onChange={(e) => setServiceForm({ ...serviceForm, isActive: e.target.checked })}
-                      className="sr-only peer"
-                    />
-                    <div className="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-400 peer-disabled:opacity-50"></div>
-                  </label>
-                  <span className="text-xs font-semibold text-slate-200">
-                    Active &amp; Visible to Public in Navbar and Homepage
-                  </span>
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-slate-800 flex items-center justify-end gap-3">
-                {isTechnician ? (
-                  <button
-                    type="button"
-                    onClick={() => setIsModalOpen(false)}
-                    className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition border border-slate-700"
-                  >
-                    Close Specifications
-                  </button>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setIsModalOpen(false)}
-                      className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={saving}
-                      className="px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold transition shadow-lg shadow-amber-400/20 disabled:opacity-50"
-                    >
-                      {saving ? "Saving to Database..." : editingService ? "Update Service" : "Create Service"}
-                    </button>
-                  </>
-                )}
-              </div>
-            </form>
-          </div>
-        </div>
       )}
     </div>
   );

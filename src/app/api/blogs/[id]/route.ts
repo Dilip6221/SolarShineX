@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireAuthRole } from "@/lib/auth";
+import { getSessionUser, requireAuthRole } from "@/lib/auth";
 import {
   deleteCloudinaryAsset,
   deleteCloudinaryAssetsFromHtml,
@@ -31,11 +31,18 @@ export async function GET(
       return NextResponse.json({ error: "Blog post not found" }, { status: 404 });
     }
 
-    // Increment view count asynchronously
-    await prisma.blogPost.update({
-      where: { id: blog.id },
-      data: { views: { increment: 1 } },
-    });
+    if (blog.status !== "PUBLISHED") {
+      const sessionUser = await getSessionUser(request);
+      if (!sessionUser || sessionUser.role !== "ADMIN") {
+        return NextResponse.json({ error: "Blog post not found" }, { status: 404 });
+      }
+    } else {
+      // Increment view count asynchronously only for published public reads
+      await prisma.blogPost.update({
+        where: { id: blog.id },
+        data: { views: { increment: 1 } },
+      });
+    }
 
     // Fetch up to 3 related posts (prefer same category, fallback to any published)
     let relatedPosts = await prisma.blogPost.findMany({

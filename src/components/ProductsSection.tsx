@@ -1,4 +1,5 @@
 import { Cpu, Droplets, Wrench, Shield, Check, ArrowRight, Sparkles } from "lucide-react";
+import { buildWhatsAppUrl } from "@/lib/siteConfig";
 
 export default function ProductsSection({ onInquire }: { onInquire: (product: string) => void }) {
   const products = [
@@ -121,9 +122,9 @@ export default function ProductsSection({ onInquire }: { onInquire: (product: st
                   </div>
 
                   <a
-                    href={`https://wa.me/919876543210?text=Hello%20SolarShineX,%20I%20am%20interested%20in%20purchasing%20the%20${encodeURIComponent(
-                      prod.name
-                    )}`}
+                    href={buildWhatsAppUrl(
+                      `Hello SolarShineX, I am interested in purchasing the ${prod.name}`
+                    )}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-luxury-secondary w-full py-3 text-xs tracking-wider"

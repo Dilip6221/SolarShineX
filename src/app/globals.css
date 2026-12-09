@@ -111,6 +111,57 @@ body {
   animation: heroProgress 6s linear forwards;
 }
 
+@keyframes ssxKenBurns {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.06);
+  }
+}
+
+.animate-ssx-kenburns {
+  animation: ssxKenBurns 9s ease-out forwards;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes ssxLaserSweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(420%);
+  }
+}
+
+.animate-ssx-sweep {
+  animation: ssxLaserSweep 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes ssxThermalPulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+
+.animate-ssx-hotspot {
+  animation: ssxThermalPulse 2.2s ease-in-out infinite;
+}
+
 ::-webkit-scrollbar {
   width: 8px;
 }
@@ -297,4 +348,104 @@ input[type="range"] {
 .animate-particle-fly {
   animation: particleFlyOut 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* Prevent iOS Safari / Mobile browsers from auto-zooming on focus when font-size is below 16px */
+@media screen and (max-width: 768px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* ==========================================================================
+   SolarShineX Kinetic Motion & Luxury Scroll-Reveal System
+   ========================================================================== */
+
+@keyframes ssxFloatSlow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.animate-ssx-float {
+  animation: ssxFloatSlow 5.5s ease-in-out infinite;
+}
+
+@keyframes ssxOrbBreathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.08);
+  }
+}
+
+.animate-ssx-orb {
+  animation: ssxOrbBreathe 7s ease-in-out infinite;
+}
+
+@keyframes ssxRadarBeam {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(500%);
+    opacity: 0;
+  }
+}
+
+.animate-ssx-radar {
+  animation: ssxRadarBeam 4.4s linear infinite;
+}
+
+.ssx-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.ssx-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-110%) skewX(-16deg);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.06) 50%,
+    transparent 100%
+  );
+  transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.ssx-sheen:hover::after {
+  transform: translateX(120%) skewX(-16deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ssx-float,
+  .animate-ssx-orb,
+  .animate-ssx-radar,
+  .animate-ssx-sweep,
+  .animate-ssx-hotspot,
+  .animate-ssx-kenburns {
+    animation: none !important;
+  }
+}
+
 

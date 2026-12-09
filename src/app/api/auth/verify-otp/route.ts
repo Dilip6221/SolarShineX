@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { OtpService } from "@/lib/otp-service";
-
-const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60; // 1 Year in seconds
+import { attachAuthCookies } from "@/lib/auth";
+import { WhatsAppService } from "@/lib/whatsapp-service";
+import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitExceededResponse,
+} from "@/lib/rateLimit";
 
 // In-memory signup token cache so phone verification is remembered when new user enters name
 const globalForSignup = globalThis as unknown as {
@@ -30,6 +35,20 @@ export async function POST(request: Request) {
     const cleanPhone = phone.replace(/\D/g, "").slice(-10);
     const formattedPhone = `+91 ${cleanPhone}`;
 
+    // Rate limit OTP verification attempts per IP + mobile number
+    const ip = getClientIp(request);
+    const verifyLimit = checkRateLimit({
+      key: `otp:verify:${ip}:${cleanPhone}`,
+      limit: 15,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (!verifyLimit.allowed) {
+      return rateLimitExceededResponse(
+        "Too many verification attempts. Please wait a few minutes and try again.",
+        verifyLimit.retryAfterSeconds
+      );
+    }
+
     // SCENARIO 1: First-time user profile completion (Name submitted after OTP was already verified)
     if (name && (signupToken || signupTokens.has(cleanPhone))) {
       const tokenEntry = signupTokens.get(cleanPhone);
@@ -51,7 +70,14 @@ export async function POST(request: Request) {
 
       // Create new user in DB or construct session fallback
       let user = null;
+      let isBrandNewUser = false;
       try {
+        const existingBefore = await prisma.user.findUnique({
+          where: { phone: formattedPhone },
+          select: { id: true },
+        });
+        isBrandNewUser = !existingBefore;
+
         user = await prisma.user.upsert({
           where: { phone: formattedPhone },
           update: { name: name.trim() },
@@ -73,6 +99,23 @@ export async function POST(request: Request) {
         };
       }
 
+      // Send Welcome WhatsApp message with 1-click Visit Services & Book Auto-Login CTA (ONLY FIRST TIME)
+      if (isBrandNewUser && user && user.id && user.role === "CUSTOMER") {
+        const proto =
+          request.headers.get("x-forwarded-proto") ||
+          new URL(request.url).protocol.replace(":", "");
+        const host =
+          request.headers.get("x-forwarded-host") || request.headers.get("host");
+        const origin = host ? `${proto}://${host}` : new URL(request.url).origin;
+
+        void WhatsAppService.sendWelcomeNewUser({
+          id: user.id,
+          name: user.name,
+          phone: user.phone,
+          origin,
+        });
+      }
+
       // 1-Year Persistent Session
       const response = NextResponse.json({
         success: true,
@@ -88,20 +131,16 @@ export async function POST(request: Request) {
 
       const isHttps = request.headers.get("x-forwarded-proto") === "https" || request.url.startsWith("https://");
 
-      response.cookies.set({
-        name: "ssx_session",
-        value: JSON.stringify({
-          id: user?.id,
-          name: user?.name,
-          phone: user?.phone,
-          role: user?.role,
-        }),
-        httpOnly: true,
-        secure: isHttps,
-        maxAge: ONE_YEAR_SECONDS,
-        path: "/",
-        sameSite: "lax",
-      });
+      attachAuthCookies(
+        response,
+        {
+          id: user?.id || 1,
+          name: user?.name || name.trim(),
+          phone: user?.phone || formattedPhone,
+          role: user?.role || "CUSTOMER",
+        },
+        isHttps
+      );
 
       return response;
     }
@@ -162,20 +201,16 @@ export async function POST(request: Request) {
 
     const isHttps = request.headers.get("x-forwarded-proto") === "https" || request.url.startsWith("https://");
 
-    response.cookies.set({
-      name: "ssx_session",
-      value: JSON.stringify({
-        id: user?.id,
-        name: user?.name,
-        phone: user?.phone,
-        role: user?.role,
-      }),
-      httpOnly: true,
-      secure: isHttps,
-      maxAge: ONE_YEAR_SECONDS,
-      path: "/",
-      sameSite: "lax",
-    });
+    attachAuthCookies(
+      response,
+      {
+        id: user?.id || 1,
+        name: user?.name || "User",
+        phone: user?.phone || formattedPhone,
+        role: user?.role || "CUSTOMER",
+      },
+      isHttps
+    );
 
     return response;
   } catch (error: any) {

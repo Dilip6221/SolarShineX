@@ -25,10 +25,16 @@ export async function GET(request: Request) {
 
     const where: any = {};
 
-    // For public visitors without status query, default to PUBLISHED
-    if (status && status !== "ALL") {
-      where.status = status;
-    } else if (!status) {
+    // Restrict draft or all-status listings strictly to ADMIN sessions
+    if (status && status !== "PUBLISHED") {
+      const auth = await requireAuthRole(request, ["ADMIN"]);
+      if (!auth.authorized) {
+        return auth.response;
+      }
+      if (status !== "ALL") {
+        where.status = status;
+      }
+    } else {
       where.status = "PUBLISHED";
     }
 

@@ -1,61 +1,51 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { clearAuthCookies, getSessionUser } from "@/lib/auth";
 
 export async function GET(request: Request) {
   try {
     const cookieHeader = request.headers.get("cookie") || "";
-    // Match ssx_session cookie
-    const match = cookieHeader.match(/ssx_session=([^;]+)/);
-    if (!match) {
-      return NextResponse.json({ authenticated: false, user: null });
-    }
+    const hadSessionCookie =
+      /ssx_session=/.test(cookieHeader) || /ssx_staff_act=/.test(cookieHeader);
 
-    let sessionData: any = null;
-    try {
-      sessionData = JSON.parse(decodeURIComponent(match[1]));
-    } catch {
-      return NextResponse.json({ authenticated: false, user: null });
-    }
-
-    if (!sessionData || !sessionData.phone) {
-      return NextResponse.json({ authenticated: false, user: null });
-    }
-
-    // Verify user in MySQL DB
-    let user: any = null;
-    try {
-      user = await prisma.user.findUnique({
-        where: { phone: sessionData.phone },
-        include: {
-          plants: {
-            take: 1,
-            orderBy: { createdAt: "desc" },
-          },
-        },
+    const authUser = await getSessionUser(request);
+    if (!authUser) {
+      const response = NextResponse.json({
+        authenticated: false,
+        user: null,
+        ...(hadSessionCookie ? { expired: true } : {}),
       });
-    } catch {
-      // Fallback to validated sessionData if DB connection is transient
-      user = sessionData;
+      if (hadSessionCookie) {
+        clearAuthCookies(response);
+      }
+      return response;
     }
 
-    if (!user) {
-      return NextResponse.json({ authenticated: false, user: null });
-    }
+    let address = "";
+    try {
+      const plant = await prisma.solarPlant.findFirst({
+        where: { userId: authUser.id },
+        orderBy: { createdAt: "desc" },
+        select: { address: true },
+      });
+      address = plant?.address || "";
+    } catch {}
 
     return NextResponse.json({
       authenticated: true,
       user: {
-        id: user.id,
-        name: user.name,
-        phone: user.phone,
-        email: user.email || null,
-        address: user.plants?.[0]?.address || "",
-        role: user.role,
+        id: authUser.id,
+        name: authUser.name,
+        phone: authUser.phone,
+        email: authUser.email || null,
+        address,
+        role: authUser.role,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Unknown error";
     return NextResponse.json(
-      { authenticated: false, user: null, error: error.message },
+      { authenticated: false, user: null, error: message },
       { status: 500 }
     );
   }

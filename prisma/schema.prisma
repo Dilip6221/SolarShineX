@@ -97,9 +97,11 @@ model Booking {
   customerPhone        String
   customerEmail        String?
   serviceAddress       String
+  serviceLatitude      Float?
+  serviceLongitude     Float?
   plantCapacityKw      Float
   
-  serviceType          ServiceType   @default(ONE_TIME_CLEANING)
+  serviceType          String        @default("ONE_TIME_CLEANING")
   status               BookingStatus @default(PENDING)
   paymentStatus        PaymentStatus @default(PENDING)
   
@@ -204,24 +206,40 @@ model ContactInquiry {
   @@index([phoneNumber])
 }
 
-// Dynamic Solar Cleaning Services (Managed from Admin Panel)
+// Dynamic Solar Cleaning Services (Full CMS Managed from Admin Panel)
 model Service {
-  id          Int      @id @default(autoincrement())
-  slug        String   @unique
-  title       String
-  badge       String?  // e.g. "Core Engineering", "Aerial AI", "Telemetry"
-  shortDesc   String?  @db.Text // compact 1-line for navbar dropdown
-  description String   @db.Text // detailed description
-  icon        String   @default("Droplets") // Droplets, Flame, Activity, ShieldCheck, FileCheck, Zap, Sparkles, Sun, Wrench, CheckCircle2
-  iconColor   String?  @default("text-emerald-400")
-  bgColor     String?  @default("bg-emerald-500/10")
-  borderColor String?  @default("border-emerald-500/20")
-  features    String?  @db.Text // JSON string array: ["No Hard-Water Staining", "100% ARC Safe"]
-  price       Float?   // Starting price in INR
-  isActive    Boolean  @default(true) @map("is_active")
-  order       Int      @default(0)
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  id                 Int      @id @default(autoincrement())
+  slug               String   @unique
+  title              String
+  badge              String?  // e.g. "Core Engineering", "Aerial AI", "Telemetry"
+  tagline            String?
+  shortDesc          String?  @db.Text // compact 1-line for navbar dropdown
+  description        String   @db.Text // detailed summary
+  duration           String?  // e.g. "45-60 mins"
+  isFeatured         Boolean  @default(false) @map("is_featured")
+  coverImageUrl      String?  @db.Text @map("cover_image_url")
+  coverImagePublicId String?  @map("cover_image_public_id")
+  heroTitle          String?  @map("hero_title")
+  heroSubtitle       String?  @db.Text @map("hero_subtitle")
+  heroVideoUrl       String?  @db.Text @map("hero_video_url")
+  heroVideoPublicId  String?  @map("hero_video_public_id")
+  warrantyText       String?  @map("warranty_text")
+  icon               String   @default("Droplets")
+  iconColor          String?  @default("text-emerald-400")
+  bgColor            String?  @default("bg-emerald-500/10")
+  borderColor        String?  @default("border-emerald-500/20")
+  features           String?  @db.Text // JSON string array
+  proceduresJson     String?  @db.LongText @map("procedures_json")
+  benefitsJson       String?  @db.LongText @map("benefits_json")
+  sectionsJson       String?  @db.LongText @map("sections_json")
+  beforeAfterJson    String?  @db.LongText @map("before_after_json")
+  packagesJson       String?  @db.LongText @map("packages_json")
+  faqsJson           String?  @db.LongText @map("faqs_json")
+  price              Float?   // Starting price in INR
+  isActive           Boolean  @default(true) @map("is_active")
+  order              Int      @default(0)
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
 
   @@map("services")
 }
@@ -257,4 +275,79 @@ model BlogPost {
   @@index([status])
   @@index([category])
   @@index([slug])
+}
+
+// Cached & Synced Customer Reviews from Google Places / Business Profile API
+model GoogleReview {
+  id                Int       @id @default(autoincrement())
+  googleReviewId    String    @unique @map("google_review_id")
+  placeId           String?   @map("place_id")
+  authorName        String    @map("author_name")
+  authorPhotoUrl    String?   @db.Text @map("author_photo_url")
+  authorProfileUrl  String?   @db.Text @map("author_profile_url")
+  rating            Int
+  comment           String?   @db.Text
+  languageCode      String?   @map("language_code")
+  relativeTimeText  String?   @map("relative_time_text")
+  publishedAt       DateTime  @map("published_at")
+  ownerReply        String?   @db.Text @map("owner_reply")
+  ownerReplyAt      DateTime? @map("owner_reply_at")
+  source            String    @default("GOOGLE_PLACES")
+  isVisible         Boolean   @default(true) @map("is_visible")
+  fetchedAt         DateTime  @default(now()) @map("fetched_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  @@map("google_reviews")
+  @@index([rating])
+  @@index([publishedAt])
+  @@index([isVisible])
+}
+
+// Persistent Cron Auto-Sync State & Schedule for Google Reviews
+model GoogleReviewSyncConfig {
+  id              Int       @id @default(autoincrement())
+  key             String    @unique @default("default")
+  autoSyncEnabled Boolean   @default(false) @map("auto_sync_enabled")
+  intervalMinutes Int       @default(720) @map("interval_minutes")
+  lastSyncedAt    DateTime? @map("last_synced_at")
+  nextRunAt       DateTime? @map("next_run_at")
+  lastStatus      String    @default("IDLE") @map("last_status")
+  lastMessage     String?   @db.Text @map("last_message")
+  totalRuns       Int       @default(0) @map("total_runs")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@map("google_review_sync_config")
+}
+
+// Company Journey Timeline Milestones displayed on /about
+model TimelineMilestone {
+  id           Int      @id @default(autoincrement())
+  year         String
+  title        String
+  description  String?  @db.Text
+  mediaJson    String?  @db.LongText @map("media_json")
+  displayOrder Int      @default(0) @map("display_order")
+  isVisible    Boolean  @default(true) @map("is_visible")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("timeline_milestones")
+  @@index([displayOrder])
+  @@index([isVisible])
+}
+
+// Admin-Managed Field Gallery Photos & Videos displayed on /gallery
+model GalleryItem {
+  id           Int      @id @default(autoincrement())
+  badge        String   @default("SolarShineX")
+  mediaUrl     String   @db.Text @map("media_url")
+  publicId     String?  @map("public_id")
+  resourceType String   @default("image") @map("resource_type")
+  isVisible    Boolean  @default(true) @map("is_visible")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("gallery_items")
+  @@index([isVisible])
 }

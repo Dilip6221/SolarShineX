@@ -1,5 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getSessionUser, requireAuthRole } from "@/lib/auth";
+import { WhatsAppService } from "@/lib/whatsapp-service";
+import {
+  MAX_BOOKINGS_PER_SLOT,
+  getIstNowParts,
+  isSlotPastForDate,
+  toDateKey,
+} from "@/lib/slots";
 
 export async function POST(request: Request) {
   try {
@@ -9,6 +17,8 @@ export async function POST(request: Request) {
       customerPhone,
       customerEmail,
       serviceAddress,
+      serviceLatitude,
+      serviceLongitude,
       plantCapacityKw,
       serviceType,
       scheduledDate,
@@ -24,51 +34,113 @@ export async function POST(request: Request) {
       );
     }
 
+    const chosenDateStr = scheduledDate
+      ? toDateKey(new Date(scheduledDate))
+      : getIstNowParts().dateStr;
+    const chosenSlot = scheduledTimeSlot || "Morning (07:00 AM - 11:00 AM)";
+
+    // Strict past-slot & capacity cutoff check
+    if (isSlotPastForDate(chosenDateStr, chosenSlot)) {
+      return NextResponse.json(
+        {
+          error:
+            "This time slot has already passed for today. Please choose an upcoming time slot or tomorrow's date.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const dayStart = new Date(`${chosenDateStr}T00:00:00.000Z`);
+    const dayEnd = new Date(`${chosenDateStr}T23:59:59.999Z`);
+    const existingCount = await prisma.booking.count({
+      where: {
+        scheduledDate: { gte: dayStart, lte: dayEnd },
+        scheduledTimeSlot: chosenSlot,
+        status: { not: "CANCELLED" },
+      },
+    });
+
+    if (existingCount >= MAX_BOOKINGS_PER_SLOT) {
+      return NextResponse.json(
+        {
+          error:
+            "Selected time slot is fully booked. Please select another slot or date.",
+        },
+        { status: 409 }
+      );
+    }
+
     // Generate unique human-readable booking number
     const timestamp = Date.now().toString().slice(-4);
-    const bookingNumber = `SSX-${new Date().getFullYear()}-${timestamp}`;
+    const randSuffix = Math.floor(10 + Math.random() * 90);
+    const bookingNumber = `SSX-${new Date().getFullYear()}-${timestamp}${randSuffix}`;
 
-    let savedBooking;
+    // Link booking to authenticated customer if available
+    const sessionUser = await getSessionUser(request);
+    let customerId: number | null = sessionUser?.id ?? null;
+    if (!customerId) {
+      const cleanDigits = String(customerPhone).replace(/\D/g, "").slice(-10);
+      if (cleanDigits.length === 10) {
+        const matchedUser = await prisma.user.findFirst({
+          where: {
+            OR: [
+              { phone: String(customerPhone).trim() },
+              { phone: `+91 ${cleanDigits}` },
+              { phone: `+91${cleanDigits}` },
+              { phone: cleanDigits },
+            ],
+          },
+          select: { id: true },
+        });
+        if (matchedUser) customerId = matchedUser.id;
+      }
+    }
 
-    try {
-      // Try saving to MySQL database via Prisma
-      savedBooking = await prisma.booking.create({
-        data: {
-          bookingNumber,
-          customerName,
-          customerPhone,
-          customerEmail: customerEmail || null,
-          serviceAddress,
-          plantCapacityKw: parseFloat(plantCapacityKw) || 5,
-          serviceType: serviceType || "ONE_TIME_CLEANING",
-          scheduledDate: scheduledDate ? new Date(scheduledDate) : new Date(),
-          scheduledTimeSlot: scheduledTimeSlot || "08:00 AM - 11:00 AM",
-          estimatedPrice: parseFloat(estimatedPrice) || 999,
-          notes: notes || null,
-          status: "PENDING",
-          paymentStatus: "PENDING",
-        },
-      });
-    } catch (dbError) {
-      // If local MySQL server is not yet running, generate mock confirmed response so frontend testing works seamlessly
-      console.warn("MySQL database write failed (check if MySQL is running):", dbError);
-      savedBooking = {
-        id: "mock-" + Date.now(),
+    const requestedPrice = Number(estimatedPrice);
+    const normalizedCapacity = Math.max(1, parseFloat(plantCapacityKw) || 5);
+    const normalizedServiceType = serviceType ? String(serviceType).trim() : "ONE_TIME_CLEANING";
+
+    // Guard against client price tampering: floor at matched DB service price or sensible minimum ₹299
+    let safeEstimatedPrice =
+      Number.isFinite(requestedPrice) && requestedPrice >= 299 ? requestedPrice : 999;
+
+    const matchedService = await prisma.service.findFirst({
+      where: { title: normalizedServiceType, isActive: true },
+      select: { price: true },
+    });
+    if (matchedService?.price && safeEstimatedPrice < matchedService.price) {
+      safeEstimatedPrice = matchedService.price;
+    }
+
+    const savedBooking = await prisma.booking.create({
+      data: {
         bookingNumber,
-        customerName,
-        customerPhone,
-        customerEmail,
-        serviceAddress,
-        plantCapacityKw: parseFloat(plantCapacityKw) || 5,
-        serviceType: serviceType || "ONE_TIME_CLEANING",
-        scheduledDate: scheduledDate || new Date().toISOString(),
-        scheduledTimeSlot: scheduledTimeSlot || "08:00 AM - 11:00 AM",
-        estimatedPrice: parseFloat(estimatedPrice) || 999,
+        customerId,
+        customerName: String(customerName).trim(),
+        customerPhone: String(customerPhone).trim(),
+        customerEmail: customerEmail ? String(customerEmail).trim() : null,
+        serviceAddress: String(serviceAddress).trim(),
+        serviceLatitude:
+          typeof serviceLatitude === "number" && Number.isFinite(serviceLatitude)
+            ? serviceLatitude
+            : null,
+        serviceLongitude:
+          typeof serviceLongitude === "number" && Number.isFinite(serviceLongitude)
+            ? serviceLongitude
+            : null,
+        plantCapacityKw: normalizedCapacity,
+        serviceType: normalizedServiceType,
+        scheduledDate: scheduledDate ? new Date(scheduledDate) : new Date(),
+        scheduledTimeSlot: scheduledTimeSlot || "Morning (07:00 AM - 11:00 AM)",
+        estimatedPrice: safeEstimatedPrice,
+        notes: notes || null,
         status: "PENDING",
         paymentStatus: "PENDING",
-        createdAt: new Date().toISOString(),
-      };
-    }
+      },
+    });
+
+    // Fire-and-forget WhatsApp booking confirmation (Dev preview or Meta Cloud API)
+    void WhatsAppService.notifyBookingCreated(savedBooking);
 
     return NextResponse.json(
       {
@@ -81,54 +153,45 @@ export async function POST(request: Request) {
   } catch (error: any) {
     console.error("Booking API Error:", error);
     return NextResponse.json(
-      { error: "Internal Server Error", details: error.message },
+      { error: "Failed to save booking. Please try again.", details: error.message },
       { status: 500 }
     );
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    // RBAC: Only ADMIN and TECHNICIAN can view booking dispatch lists
+    const authCheck = await requireAuthRole(request, ["ADMIN", "TECHNICIAN"]);
+    if (!authCheck.authorized) {
+      return authCheck.response;
+    }
+
+    const isTechnician = authCheck.user.role === "TECHNICIAN";
+
     const bookings = await prisma.booking.findMany({
+      // Strict isolation: Technician sees ONLY bookings explicitly assigned to them
+      where: isTechnician
+        ? { assignedTechnicianId: authCheck.user.id }
+        : undefined,
       orderBy: { createdAt: "desc" },
-      take: 20,
+      take: 100,
+      include: {
+        assignedTechnician: {
+          select: { id: true, name: true, phone: true },
+        },
+        cleaningLogs: {
+          orderBy: { createdAt: "desc" },
+          take: 1,
+        },
+      },
     });
     return NextResponse.json({ success: true, bookings });
-  } catch (error) {
-    return NextResponse.json({
-      success: true,
-      bookings: [
-        {
-          id: "bk-1",
-          bookingNumber: "SSX-2026-8921",
-          customerName: "Rajesh Sharma",
-          customerPhone: "+91 98230 11223",
-          serviceAddress: "Plot 42, Sunrise Villa, Sector 15",
-          plantCapacityKw: 10,
-          serviceType: "ONE_TIME_CLEANING",
-          status: "ASSIGNED",
-          paymentStatus: "PAID",
-          scheduledDate: "2026-11-26T09:00:00Z",
-          scheduledTimeSlot: "08:00 AM - 11:00 AM",
-          estimatedPrice: 990,
-          createdAt: "2026-11-24T10:00:00Z",
-        },
-        {
-          id: "bk-2",
-          bookingNumber: "SSX-2026-8922",
-          customerName: "Anand Agro Industries",
-          customerPhone: "+91 99100 44332",
-          serviceAddress: "MIDC Industrial Area, Phase II",
-          plantCapacityKw: 50,
-          serviceType: "AMC_MONTHLY",
-          status: "IN_PROGRESS",
-          paymentStatus: "PAID",
-          scheduledDate: "2026-11-25T08:00:00Z",
-          scheduledTimeSlot: "08:00 AM - 11:00 AM",
-          estimatedPrice: 3950,
-          createdAt: "2026-11-24T12:30:00Z",
-        },
-      ],
-    });
+  } catch (error: any) {
+    console.error("GET /api/bookings error:", error);
+    return NextResponse.json(
+      { success: false, error: "Failed to fetch bookings", bookings: [] },
+      { status: 500 }
+    );
   }
 }

@@ -9,7 +9,7 @@ export default function EditBlogPage({
   return (
     <Suspense
       fallback={
-        <div className="p-16 text-center text-xs text-slate-400 space-y-3">
+        <div className="p-16 text-center text-xs text-zinc-400 space-y-3">
           <div className="w-8 h-8 rounded-full border-2 border-amber-400 border-t-transparent animate-spin mx-auto" />
           <p>Loading Blog Details...</p>
         </div>

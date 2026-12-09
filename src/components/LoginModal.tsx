@@ -182,7 +182,7 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess }: LoginMod
                 />
               </div>
               <p className="text-[11px] text-slate-500 mt-1">
-                Zero spam. You will receive booking updates on WhatsApp/SMS.
+                Zero spam. You will receive OTP and booking updates on WhatsApp.
               </p>
             </div>
 

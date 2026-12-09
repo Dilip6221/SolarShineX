@@ -1,8 +1,30 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAuthRole } from "@/lib/auth";
+import { WhatsAppService } from "@/lib/whatsapp-service";
+import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitExceededResponse,
+} from "@/lib/rateLimit";
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+
+    // Rate limit per IP to guard against inquiry spam
+    const ipLimit = checkRateLimit({
+      key: `contact:ip:${ip}`,
+      limit: 5,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!ipLimit.allowed) {
+      return rateLimitExceededResponse(
+        "Too many inquiries submitted. Please wait a few minutes or contact us via WhatsApp.",
+        ipLimit.retryAfterSeconds
+      );
+    }
+
     const body = await request.json();
     const { fullName, phoneNumber, address, solarPanelSize, message } = body;
 
@@ -13,9 +35,22 @@ export async function POST(request: Request) {
       );
     }
 
-    const cleanPhone = phoneNumber.replace(/\D/g, "").slice(-10);
-    const formattedPhone = cleanPhone.length === 10 ? `+91 ${cleanPhone}` : phoneNumber;
-    const ip = request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip") || "127.0.0.1";
+    const cleanPhone = String(phoneNumber).replace(/\D/g, "").slice(-10);
+    if (cleanPhone.length === 10) {
+      const phoneLimit = checkRateLimit({
+        key: `contact:phone:${cleanPhone}`,
+        limit: 3,
+        windowMs: 15 * 60 * 1000,
+      });
+      if (!phoneLimit.allowed) {
+        return rateLimitExceededResponse(
+          "An inquiry for this mobile number was recently received. Our team will contact you shortly.",
+          phoneLimit.retryAfterSeconds
+        );
+      }
+    }
+
+    const formattedPhone = cleanPhone.length === 10 ? `+91 ${cleanPhone}` : String(phoneNumber).trim();
 
     let inquiryId = null;
 
@@ -47,6 +82,13 @@ export async function POST(request: Request) {
       );
     }
 
+    void WhatsAppService.notifyInquiryCreated({
+      fullName: fullName.trim(),
+      phoneNumber: formattedPhone,
+      address: address.trim(),
+      solarPanelSize: solarPanelSize || "Not specified",
+    });
+
     return NextResponse.json({
       success: true,
       message: "Your inquiry has been registered successfully. Our engineer will reach out shortly.",
@@ -61,8 +103,14 @@ export async function POST(request: Request) {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    // RBAC: Protect customer PII — only ADMIN & TECHNICIAN can view leads
+    const authCheck = await requireAuthRole(request, ["ADMIN", "TECHNICIAN"]);
+    if (!authCheck.authorized) {
+      return authCheck.response;
+    }
+
     let rawInquiries: any[] = [];
     try {
       rawInquiries = await (prisma as any).contactInquiry.findMany({

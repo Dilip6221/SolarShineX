@@ -1,17 +1,24 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+};
+
 export const metadata: Metadata = {
-  title: "SolarShineX - Premium Solar Panel Cleaning & Maintenance",
+  title: "SolarShineX - Pure Water Solar Panel Cleaning & Annual AMC",
   description:
-    "Maximize your solar power output by up to 30%. Professional robotic cleaning, demineralized soft water washing, thermal hotspot drone inspection, and trusted AMC contracts.",
+    "Maximize solar panel efficiency by up to 30% with <30 PPM demineralized pure soft water cleaning across residential, commercial, hospital, office, factory & industrial roofs + turnkey Solar AMC.",
   keywords: [
-    "solar cleaning",
-    "solar panel maintenance",
+    "solar panel cleaning",
+    "solar panel cleaning service Gujarat",
+    "pure soft water solar wash",
+    "commercial factory solar cleaning",
     "solar AMC",
-    "solar robotic cleaning",
-    "solar panel washing",
-    "solar plant maintenance",
+    "residential solar panel cleaning",
   ],
 };
 
