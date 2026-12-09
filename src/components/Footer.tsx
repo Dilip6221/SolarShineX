@@ -225,7 +225,7 @@ export default function Footer() {
         aria-hidden="true"
         className="pointer-events-none select-none whitespace-nowrap text-center font-display text-[15vw] leading-[0.8] tracking-tight text-white/[0.05] py-4 sm:py-6"
       >
-        Solar Shine X
+        SolarShineX
       </p>
       {/* Bottom Bar: Copyright & Back To Top */}
       <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
