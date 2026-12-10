@@ -84,22 +84,15 @@ function ServiceCard({
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-[#0e0e12] via-black/25 to-transparent" />
 
-          {/* Bottom Telemetry Only: Duration & Starting Price */}
-          <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between gap-2 text-[11px]">
-            {srv.duration ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/75 border border-white/10 text-zinc-200 font-semibold backdrop-blur-md min-w-0 max-w-[60%]">
+          {/* Bottom Telemetry Only: Duration */}
+          {srv.duration && (
+            <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between gap-2 text-[11px]">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/75 border border-white/10 text-zinc-200 font-semibold backdrop-blur-md min-w-0 max-w-[75%]">
                 <Clock className="w-3 h-3 text-amber-400 shrink-0" />
                 <span className="truncate">{srv.duration}</span>
               </span>
-            ) : (
-              <span />
-            )}
-            {srv.price ? (
-              <span className="px-2.5 py-1 rounded-lg bg-black/80 border border-amber-400/35 text-amber-400 font-black backdrop-blur-md shrink-0 whitespace-nowrap">
-                From ₹{srv.price.toLocaleString("en-IN")}
-              </span>
-            ) : null}
-          </div>
+            </div>
+          )}
         </Link>
 
         {/* Card Body */}
@@ -192,7 +185,7 @@ export default function ServicesSection({ onBookService }: ServicesSectionProps)
             Why Your Panels Need <span className="gold-gradient-text">Clinical Care</span>
           </h2>
           <p className="text-sm sm:text-lg text-zinc-400">
-            Explore procedure videos, interactive telemetry proof, and transparent tier pricing tailored for your plant.
+            Explore procedure videos, interactive telemetry proof, and custom service plans tailored for your solar plant.
           </p>
         </Reveal>
 

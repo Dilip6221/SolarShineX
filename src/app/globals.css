@@ -437,14 +437,51 @@ input[type="range"] {
   transform: translateX(120%) skewX(-16deg);
 }
 
+/* Luxury Services Mega-Dropdown Motion */
+@keyframes ssxDropdownUnfold {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.97);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes ssxMenuItemStagger {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-ssx-dropdown {
+  animation: ssxDropdownUnfold 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-ssx-menu-item {
+  opacity: 0;
+  animation: ssxMenuItemStagger 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-ssx-float,
   .animate-ssx-orb,
   .animate-ssx-radar,
   .animate-ssx-sweep,
   .animate-ssx-hotspot,
-  .animate-ssx-kenburns {
+  .animate-ssx-kenburns,
+  .animate-ssx-dropdown,
+  .animate-ssx-menu-item {
     animation: none !important;
+    opacity: 1 !important;
   }
 }
 

@@ -17,6 +17,9 @@ export const SITE_CONTACT = {
   phoneWaDigits: `91${PHONE_10}`,
   email: PHONE_EMAIL,
   emailMailtoHref: `mailto:${PHONE_EMAIL}`,
+  officeAddress: "36, Bhagyoday Society, Thakkarbapanagar Road, Ahmedabad, Gujarat 382350",
+  officeMapsDirectionsUrl:
+    "https://www.google.com/maps/dir/?api=1&destination=36+Bhagyoday+Society+Thakkarbapanagar+Road+Ahmedabad+Gujarat+382350",
 } as const;
 
 export function buildWhatsAppUrl(message?: string): string {

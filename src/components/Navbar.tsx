@@ -41,6 +41,7 @@ export default function Navbar({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
   const [servicesDropdown, setServicesDropdown] = useState(false);
+  const [hoveredServiceId, setHoveredServiceId] = useState<string | number | null>(null);
   const [productsDropdown, setProductsDropdown] = useState(false);
   const [accountDropdown, setAccountDropdown] = useState(false);
   const [dynamicServices, setDynamicServices] = useState<DynamicService[]>([]);
@@ -128,6 +129,7 @@ export default function Navbar({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setAccountDropdown(false);
+        setServicesDropdown(false);
         setMobileMenuOpen(false);
       }
     };
@@ -168,6 +170,8 @@ export default function Navbar({
   };
 
   const isStaff = effectiveUser?.role === "ADMIN" || effectiveUser?.role === "TECHNICIAN";
+  const activePreviewService =
+    dynamicServices.find((s) => s.id === hoveredServiceId) || dynamicServices[0] || null;
 
   return (
     <>
@@ -179,86 +183,230 @@ export default function Navbar({
             <Image
               src="/solarshinexmain.png"
               alt="SolarShineX - Solar Cleaning & Maintenance"
-              width={240}
-              height={70}
-              className="h-10 sm:h-12 lg:h-[52px] w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03] drop-shadow-[0_4px_20px_rgba(245,158,11,0.22)]"
+              width={280}
+              height={80}
+              className="h-12 sm:h-[60px] lg:h-[66px] w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03] drop-shadow-[0_4px_20px_rgba(245,158,11,0.22)]"
               priority
             />
           </Link>
 
           {/* Desktop Center Navigation (Clean Single-Line Airy Spacing) */}
           <nav className="hidden lg:flex items-center gap-6 xl:gap-8 text-[15px] xl:text-base font-bold tracking-wide text-zinc-200 whitespace-nowrap">
-            {/* Services Dropdown */}
+            {/* Services Luxury Split-Preview Mega Dropdown */}
             <div
               className="relative"
-              onMouseEnter={() => setServicesDropdown(true)}
+              onMouseEnter={() => {
+                setServicesDropdown(true);
+                if (!hoveredServiceId && dynamicServices[0]) {
+                  setHoveredServiceId(dynamicServices[0].id);
+                }
+              }}
               onMouseLeave={() => setServicesDropdown(false)}
             >
               <button
                 type="button"
-                className="flex items-center gap-1 hover:text-amber-400 py-2 transition-colors cursor-pointer"
+                onClick={() => setServicesDropdown(true)}
+                aria-expanded={servicesDropdown}
+                className={`flex items-center gap-1.5 py-2 transition-colors cursor-pointer ${
+                  servicesDropdown ? "text-amber-400" : "hover:text-amber-400"
+                }`}
               >
                 <span>Services</span>
                 <ChevronDown
-                  className={`w-3.5 h-3.5 opacity-70 transition-transform duration-200 ${
+                  className={`w-3.5 h-3.5 opacity-75 transition-transform duration-300 ${
                     servicesDropdown ? "rotate-180 text-amber-400" : ""
                   }`}
                 />
               </button>
 
               {servicesDropdown && (
-                <div className="absolute top-full left-0 w-64 bg-[#121216]/98 backdrop-blur-2xl p-2.5 rounded-2xl border border-white/[0.08] shadow-[0_20px_50px_rgba(0,0,0,0.85)] space-y-1 animate-in fade-in slide-in-from-top-2 duration-150 max-h-[460px] overflow-y-auto">
-                  <Link
-                    href="/#services"
-                    onClick={(e) => {
-                      setServicesDropdown(false);
-                      handleNavClick(e, "services");
-                    }}
-                    className="flex items-center justify-between px-3 py-2 rounded-xl bg-amber-400/12 border border-amber-400/25 text-xs font-black text-amber-300 hover:bg-amber-400/20 transition mb-1"
-                  >
-                    <span>All Services</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                  {dynamicServices.length > 0 ? (
-                    dynamicServices.map((service) => {
-                      const IconComponent = resolveServiceIcon(service.icon);
-                      const iconColor = service.iconColor || "text-amber-400";
-                      const bgColor = service.bgColor || "bg-amber-500/10";
-                      const borderColor = service.borderColor || "border-amber-500/20";
+                <div className="absolute top-full -left-10 xl:-left-8 pt-2.5 z-50 lg:w-[620px] xl:w-[680px]">
+                  <div className="animate-ssx-dropdown relative overflow-hidden rounded-3xl bg-[#0D0D12]/96 backdrop-blur-3xl border border-amber-400/20 shadow-[0_28px_70px_rgba(0,0,0,0.92),0_0_40px_rgba(245,158,11,0.08)]">
+                    {/* Top Solar Gold Light Hairline & Ambient Glow */}
+                    <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-amber-400/75 to-transparent pointer-events-none" />
+                    <div className="absolute -top-24 -right-24 w-56 h-56 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
 
-                      return (
-                        <Link
-                          key={service.id}
-                          href={`/services/${service.slug}`}
-                          onClick={() => setServicesDropdown(false)}
-                          className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.05] transition group"
-                        >
-                          <div
-                            className={`w-7 h-7 rounded-lg ${bgColor} border ${borderColor} flex items-center justify-center ${iconColor} shrink-0 group-hover:scale-110 transition`}
-                          >
-                            <IconComponent className="w-3.5 h-3.5" />
+                    {dynamicServices.length > 0 ? (
+                      <>
+                        <div className="grid grid-cols-12">
+                          {/* Left Column: Kinetic Service Catalog Rows */}
+                          <div className="col-span-7 p-3 border-r border-white/[0.06] space-y-1 max-h-[520px] overflow-y-auto">
+                            <div className="px-2.5 pb-1.5 flex items-center justify-between">
+                              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-400/80">
+                                Precision Cleaning Catalog
+                              </span>
+                              <span className="text-[10px] font-mono text-zinc-500">
+                                {dynamicServices.length} Services
+                              </span>
+                            </div>
+
+                            {dynamicServices.map((service, idx) => {
+                              const IconComponent = resolveServiceIcon(service.icon);
+                              const iconColor = service.iconColor || "text-amber-400";
+                              const bgColor = service.bgColor || "bg-amber-500/10";
+                              const borderColor = service.borderColor || "border-amber-500/20";
+                              const isHighlighted = activePreviewService?.id === service.id;
+
+                              return (
+                                <Link
+                                  key={service.id}
+                                  href={`/services/${service.slug}`}
+                                  onMouseEnter={() => setHoveredServiceId(service.id)}
+                                  onFocus={() => setHoveredServiceId(service.id)}
+                                  onClick={() => setServicesDropdown(false)}
+                                  style={{ animationDelay: `${idx * 35}ms` }}
+                                  className={`animate-ssx-menu-item ssx-sheen flex items-center justify-between gap-3 px-3 py-2 rounded-2xl border transition-all duration-200 group ${
+                                    isHighlighted
+                                      ? "bg-gradient-to-r from-amber-400/14 via-amber-500/5 to-transparent border-amber-400/35 shadow-[0_6px_20px_rgba(245,158,11,0.1)]"
+                                      : "border-transparent hover:bg-white/[0.04]"
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-3 min-w-0">
+                                    <div
+                                      className={`w-8 h-8 rounded-xl ${bgColor} border ${borderColor} flex items-center justify-center ${iconColor} shrink-0 transition-transform duration-300 ${
+                                        isHighlighted ? "scale-105" : "group-hover:scale-105"
+                                      }`}
+                                    >
+                                      <IconComponent className="w-4 h-4" />
+                                    </div>
+                                    <div className="min-w-0">
+                                      <div
+                                        className={`text-xs font-bold truncate transition-colors ${
+                                          isHighlighted
+                                            ? "text-amber-300"
+                                            : "text-zinc-100 group-hover:text-amber-300"
+                                        }`}
+                                      >
+                                        {service.title}
+                                      </div>
+                                      {(service.tagline || service.shortDesc || service.duration) && (
+                                        <div className="text-[10px] text-zinc-400 font-normal truncate mt-0.5">
+                                          {service.tagline || service.shortDesc || service.duration}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center gap-2 shrink-0">
+                                    <ArrowRight
+                                      className={`w-3.5 h-3.5 transition-all duration-200 ${
+                                        isHighlighted
+                                          ? "text-amber-400 translate-x-0.5 opacity-100"
+                                          : "text-zinc-500 -translate-x-1 opacity-0 group-hover:opacity-100 group-hover:translate-x-0"
+                                      }`}
+                                    />
+                                  </div>
+                                </Link>
+                              );
+                            })}
                           </div>
-                          <span className="text-xs font-semibold text-zinc-200 group-hover:text-amber-400 transition truncate">
-                            {service.title}
+
+                          {/* Right Column: Live Interactive Spotlight Card */}
+                          <div className="col-span-5 p-4 bg-gradient-to-b from-[#13131A]/90 to-[#09090D] flex flex-col justify-between gap-3">
+                            {activePreviewService && (
+                              <div className="space-y-3">
+                                <div className="relative h-36 rounded-2xl overflow-hidden border border-white/[0.08] bg-zinc-900 group/preview">
+                                  {activePreviewService.coverImageUrl ? (
+                                    <img
+                                      key={activePreviewService.id}
+                                      src={activePreviewService.coverImageUrl}
+                                      alt={activePreviewService.title}
+                                      className="w-full h-full object-cover transition-transform duration-500 group-hover/preview:scale-105 animate-in fade-in duration-200"
+                                    />
+                                  ) : (
+                                    <div className="w-full h-full bg-gradient-to-br from-amber-500/20 via-zinc-900 to-black flex items-center justify-center">
+                                      <Sparkles className="w-8 h-8 text-amber-400/70" />
+                                    </div>
+                                  )}
+                                  <div className="absolute inset-0 bg-gradient-to-t from-[#09090D] via-[#09090D]/25 to-transparent" />
+                                  <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
+                                    {activePreviewService.badge ? (
+                                      <span className="px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-md border border-amber-400/30 text-[9px] font-black uppercase tracking-wider text-amber-300">
+                                        {activePreviewService.badge}
+                                      </span>
+                                    ) : (
+                                      <span />
+                                    )}
+                                  </div>
+                                </div>
+
+                                <div className="space-y-1.5">
+                                  <div className="text-sm font-black text-white leading-snug">
+                                    {activePreviewService.title}
+                                  </div>
+                                  <p className="text-[11px] font-normal text-zinc-400 leading-relaxed line-clamp-2 whitespace-normal">
+                                    {activePreviewService.shortDesc ||
+                                      activePreviewService.description}
+                                  </p>
+                                  {activePreviewService.duration && (
+                                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-[10px] font-bold text-emerald-300 mt-1">
+                                      <Droplets className="w-3 h-3" />
+                                      <span>{activePreviewService.duration} • &lt; 30 PPM RO</span>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+
+                            {activePreviewService && (
+                              <div className="flex items-center gap-2 pt-1">
+                                <Link
+                                  href={`/services/${activePreviewService.slug}`}
+                                  onClick={() => setServicesDropdown(false)}
+                                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 text-[11px] font-black transition shadow-md"
+                                >
+                                  <span>Explore Details</span>
+                                  <ArrowRight className="w-3.5 h-3.5" />
+                                </Link>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setServicesDropdown(false);
+                                    onOpenBooking();
+                                  }}
+                                  className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-white text-[11px] font-bold transition cursor-pointer"
+                                >
+                                  Book
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Bottom Concierge Strip */}
+                        <div className="px-4 py-2.5 bg-[#08080B] border-t border-white/[0.06] flex items-center justify-between gap-3">
+                          <span className="text-[11px] font-medium text-zinc-400">
+                            Pure Deionized Water &amp; Aerial Thermal Audits
                           </span>
-                        </Link>
-                      );
-                    })
-                  ) : servicesLoaded ? (
-                    <div className="py-5 px-3 flex flex-col items-center text-center gap-1.5">
-                      <ShieldAlert className="w-6 h-6 text-red-500" />
-                      <div className="text-xs font-bold uppercase tracking-wider text-white">
-                        No Active Services
+                          <Link
+                            href="/#services"
+                            onClick={(e) => {
+                              setServicesDropdown(false);
+                              handleNavClick(e, "services");
+                            }}
+                            className="inline-flex items-center gap-1.5 text-[11px] font-black text-amber-400 hover:text-amber-300 transition group"
+                          >
+                            <span>View All Services</span>
+                            <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                          </Link>
+                        </div>
+                      </>
+                    ) : servicesLoaded ? (
+                      <div className="py-8 px-4 flex flex-col items-center text-center gap-1.5">
+                        <ShieldAlert className="w-6 h-6 text-red-500" />
+                        <div className="text-xs font-bold uppercase tracking-wider text-white">
+                          No Active Services
+                        </div>
+                        <div className="text-[11px] text-zinc-400">
+                          Services are currently being updated.
+                        </div>
                       </div>
-                      <div className="text-[11px] text-zinc-400">
-                        Services are currently being updated.
+                    ) : (
+                      <div className="p-6 text-center text-xs text-zinc-400">
+                        Loading services...
                       </div>
-                    </div>
-                  ) : (
-                    <div className="p-3 text-center text-xs text-zinc-400">
-                      Loading services...
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
               )}
             </div>
@@ -609,8 +757,19 @@ export default function Navbar({
                 </button>
 
                 {mobileServicesOpen && (
-                  <div className="px-3 pb-3 pt-1 space-y-1 border-t border-white/[0.05] bg-black/30">
-                    {dynamicServices.map((service) => {
+                  <div className="px-3 pb-3 pt-2 space-y-1.5 border-t border-white/[0.06] bg-black/40 animate-ssx-dropdown">
+                    <Link
+                      href="/#services"
+                      onClick={(e) => {
+                        setMobileServicesOpen(false);
+                        handleNavClick(e, "services");
+                      }}
+                      className="flex items-center justify-between px-3 py-2 rounded-xl bg-amber-400/15 border border-amber-400/30 text-xs font-black text-amber-300"
+                    >
+                      <span>View All Services</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                    {dynamicServices.map((service, idx) => {
                       const Icon = resolveServiceIcon(service.icon);
                       return (
                         <Link
@@ -620,10 +779,21 @@ export default function Navbar({
                             setMobileServicesOpen(false);
                             setMobileMenuOpen(false);
                           }}
-                          className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-zinc-300 hover:text-amber-400 hover:bg-white/[0.05] transition"
+                          style={{ animationDelay: `${idx * 35}ms` }}
+                          className="animate-ssx-menu-item flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-white/[0.02] border border-white/[0.05] text-xs text-zinc-200 hover:text-amber-300 hover:border-amber-400/30 hover:bg-amber-400/5 transition"
                         >
-                          <Icon className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                          <span className="truncate">{service.title}</span>
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-7 h-7 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
+                              <Icon className="w-3.5 h-3.5 text-amber-400" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="font-bold truncate">{service.title}</div>
+                              {service.duration && (
+                                <div className="text-[10px] text-zinc-500 truncate">{service.duration}</div>
+                              )}
+                            </div>
+                          </div>
+                          <ArrowRight className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
                         </Link>
                       );
                     })}

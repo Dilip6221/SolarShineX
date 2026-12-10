@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { Phone, Mail, MapPin } from "lucide-react";
+import { Phone, Mail, MapPin, Navigation } from "lucide-react";
 import { SITE_CONTACT } from "@/lib/siteConfig";
 
 interface ServiceItem {
@@ -212,9 +212,23 @@ export default function Footer() {
               field transformations, and seasonal AMC maintenance guides.
             </p>
 
-            <div className="pt-2 flex items-start gap-2 text-xs text-white/60">
-              <MapPin className="w-3.5 h-3.5 text-[#d4b27a] shrink-0 mt-0.5" />
-              <span>36, Bhagyoday Society, Thakkarbapanagar, Ahmedabad</span>
+            <div className="pt-4 space-y-2">
+              <div className="flex items-start gap-2 text-xs text-white/60">
+                <MapPin className="w-3.5 h-3.5 text-[#d4b27a] shrink-0 mt-0.5" />
+                <span>36, Bhagyoday Society, Thakkarbapanagar, Ahmedabad</span>
+              </div>
+              <a
+                href={SITE_CONTACT.officeMapsDirectionsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-flex items-center gap-1.5 ml-5 text-xs font-semibold text-[#d4b27a] hover:text-[#f8f5f0] transition-colors"
+              >
+                <Navigation className="w-3 h-3" />
+                <span>View Direction</span>
+                <span className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                  ↗
+                </span>
+              </a>
             </div>
           </div>
         </div>
