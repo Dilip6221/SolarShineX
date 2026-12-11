@@ -56,6 +56,7 @@ export default function ContactSection({
   const [detectingLocation, setDetectingLocation] = useState(false);
   const [locationSuccess, setLocationSuccess] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
+  const [detectedPincode, setDetectedPincode] = useState<string | null>(null);
 
   const handleDetectLocation = async () => {
     setDetectingLocation(true);
@@ -68,6 +69,22 @@ export default function ContactSection({
         ...prev,
         address: loc.address,
       }));
+      setDetectedPincode(loc.pincode || null);
+
+      if (loc.pincode) {
+        const areasRes = await fetch("/api/service-areas");
+        const areasData = await areasRes.json();
+        const supported = (areasData.areas || []).some(
+          (area: { pincode: string }) => area.pincode === loc.pincode
+        );
+        if (!supported) {
+          setLocationError(
+            "This pincode is outside our current service areas. You can change your address or contact support."
+          );
+          setLocationSuccess(false);
+          return;
+        }
+      }
       setLocationSuccess(true);
     } catch (err: any) {
       setLocationError(err.message || "Failed to detect location.");
@@ -143,6 +160,7 @@ export default function ContactSection({
           fullName: effectiveName,
           phoneNumber: cleanPhone,
           address: formData.address,
+          pincode: detectedPincode,
           solarPanelSize: formData.solarPanelSize || "Not specified",
           message: formData.message,
         }),
@@ -505,6 +523,7 @@ export default function ContactSection({
                     onChange={(e) => {
                       setFormData({ ...formData, address: e.target.value });
                       setLocationSuccess(false);
+                      setDetectedPincode(null);
                     }}
                     className="w-full px-4 py-3 rounded-xl bg-black/40 border border-zinc-800 text-base sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 transition"
                   />

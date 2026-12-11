@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import PremiumPreloader from "@/components/PremiumPreloader";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -38,6 +39,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-[#08080A] text-zinc-100 font-sans antialiased selection:bg-amber-500 selection:text-black">
+        <PremiumPreloader />
         {children}
       </body>
     </html>

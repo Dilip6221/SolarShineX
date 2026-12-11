@@ -351,3 +351,17 @@ model GalleryItem {
   @@map("gallery_items")
   @@index([isVisible])
 }
+
+// Admin-managed pincodes and locality names accepted by booking and inquiry forms
+model ServiceArea {
+  id        Int      @id @default(autoincrement())
+  name      String
+  pincode   String   @unique
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("service_areas")
+  @@index([isActive])
+  @@index([pincode])
+}

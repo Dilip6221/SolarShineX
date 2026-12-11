@@ -7,6 +7,7 @@ import {
   getClientIp,
   rateLimitExceededResponse,
 } from "@/lib/rateLimit";
+import { validateServiceArea } from "@/lib/serviceAreas";
 
 export async function POST(request: Request) {
   try {
@@ -26,12 +27,20 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { fullName, phoneNumber, address, solarPanelSize, message } = body;
+    const { fullName, phoneNumber, address, solarPanelSize, pincode, message } = body;
 
     if (!fullName || !phoneNumber || !address) {
       return NextResponse.json(
         { error: "Full Name, Phone Number, and Address are required." },
         { status: 400 }
+      );
+    }
+
+    const areaCheck = await validateServiceArea(String(address), pincode);
+    if (!areaCheck.allowed) {
+      return NextResponse.json(
+        { error: areaCheck.message, code: "SERVICE_AREA_NOT_SUPPORTED", pincode: areaCheck.pincode },
+        { status: 422 }
       );
     }
 

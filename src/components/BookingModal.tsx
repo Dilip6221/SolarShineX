@@ -439,6 +439,7 @@ export default function BookingModal({
   const [locationSuccess, setLocationSuccess] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [detectedCoords, setDetectedCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [detectedPincode, setDetectedPincode] = useState<string | null>(null);
 
   const handleDetectLocation = async () => {
     setDetectingLocation(true);
@@ -452,6 +453,22 @@ export default function BookingModal({
         serviceAddress: loc.address,
       }));
       setDetectedCoords({ lat: loc.latitude, lng: loc.longitude });
+      setDetectedPincode(loc.pincode || null);
+
+      if (loc.pincode) {
+        const areasRes = await fetch("/api/service-areas");
+        const areasData = await areasRes.json();
+        const supported = (areasData.areas || []).some(
+          (area: { pincode: string }) => area.pincode === loc.pincode
+        );
+        if (!supported) {
+          setLocationError(
+            "This pincode is outside our current service areas. You can change your address or contact support."
+          );
+          setLocationSuccess(false);
+          return;
+        }
+      }
       setLocationSuccess(true);
     } catch (err: any) {
       setLocationError(err.message || "Failed to detect location.");
@@ -515,6 +532,7 @@ export default function BookingModal({
           ...formData,
           serviceLatitude: detectedCoords?.lat ?? null,
           serviceLongitude: detectedCoords?.lng ?? null,
+          servicePincode: detectedPincode,
           customerPhone: `+91 ${cleanPhone}`,
           estimatedPrice: initialPrice || 999,
         }),
@@ -851,7 +869,10 @@ export default function BookingModal({
                     const val = e.target.value;
                     setFormData({ ...formData, serviceAddress: val });
                     setLocationSuccess(false);
-                    if (!val.trim()) setDetectedCoords(null);
+                    if (!val.trim()) {
+                      setDetectedCoords(null);
+                      setDetectedPincode(null);
+                    }
                   }}
                   className="w-full px-4 py-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] text-base sm:text-sm font-medium text-white placeholder-zinc-600 focus:outline-none focus:border-amber-400/70 focus:bg-white/[0.05] transition-all"
                 />

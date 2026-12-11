@@ -18,8 +18,19 @@ import {
   Key,
   ShieldAlert,
   MessageCircle,
+  Plus,
+  Trash2,
+  ToggleLeft,
+  Pencil,
 } from "lucide-react";
 import { SITE_CONTACT } from "@/lib/siteConfig";
+
+interface ServiceArea {
+  id: number;
+  name: string;
+  pincode: string;
+  isActive: boolean;
+}
 
 interface WhatsAppStatusInfo {
   requestedMode: "dev" | "meta";
@@ -56,8 +67,77 @@ export default function AdminSettingsPage() {
   const [testingDb, setTestingDb] = useState(false);
   const [dbStatus, setDbStatus] = useState<"HEALTHY" | "CHECKING" | "ERROR">("HEALTHY");
   const [waStatus, setWaStatus] = useState<WhatsAppStatusInfo | null>(null);
+  const [serviceAreas, setServiceAreas] = useState<ServiceArea[]>([]);
+  const [areaName, setAreaName] = useState("");
+  const [areaPincode, setAreaPincode] = useState("");
+  const [editingAreaId, setEditingAreaId] = useState<number | null>(null);
+  const [areaLoading, setAreaLoading] = useState(false);
+  const [areaError, setAreaError] = useState("");
+
+  const fetchServiceAreas = async () => {
+    try {
+      const res = await fetch("/api/service-areas", { credentials: "include" });
+      const data = await res.json();
+      if (res.ok) setServiceAreas(data.areas || []);
+    } catch {
+      setAreaError("Unable to load configured service areas.");
+    }
+  };
+
+  const saveServiceArea = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setAreaLoading(true);
+    setAreaError("");
+
+    try {
+      const res = await fetch("/api/service-areas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          action: editingAreaId ? "UPDATE" : "CREATE",
+          id: editingAreaId || undefined,
+          name: areaName,
+          pincode: areaPincode,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Unable to save service area.");
+      setAreaName("");
+      setAreaPincode("");
+      setEditingAreaId(null);
+      await fetchServiceAreas();
+    } catch (error: any) {
+      setAreaError(error.message || "Unable to save service area.");
+    } finally {
+      setAreaLoading(false);
+    }
+  };
+
+  const runAreaAction = async (action: "TOGGLE" | "DELETE", id: number) => {
+    if (action === "DELETE" && !confirm("Delete this service area?")) return;
+    setAreaLoading(true);
+    setAreaError("");
+    try {
+      const res = await fetch("/api/service-areas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ action, id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Unable to update service area.");
+      await fetchServiceAreas();
+    } catch (error: any) {
+      setAreaError(error.message || "Unable to update service area.");
+    } finally {
+      setAreaLoading(false);
+    }
+  };
 
   useEffect(() => {
+    fetchServiceAreas();
+
     try {
       const stored = localStorage.getItem("ssx_user_session");
       if (stored) {
@@ -299,6 +379,100 @@ export default function AdminSettingsPage() {
               <span className="text-emerald-400 font-semibold">Gujarat, Delhi NCR &amp; Pan-India</span>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* ADMIN-MANAGED SERVICE AREA RESTRICTIONS */}
+      <div className="p-6 rounded-2xl border border-white/[0.08] bg-[#0B0B0F]/75 space-y-5">
+        <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
+          <div className="flex items-center gap-2.5">
+            <MapPin className="w-5 h-5 text-amber-400" />
+            <div>
+              <h3 className="text-sm font-bold text-white">Service Area Restrictions</h3>
+              <p className="text-[11px] text-zinc-400">Manage Ahmedabad pincodes allowed for bookings and inquiries</p>
+            </div>
+          </div>
+          <span className="text-xs font-mono font-bold text-emerald-400">{serviceAreas.filter((area) => area.isActive).length} ACTIVE</span>
+        </div>
+
+        <form onSubmit={saveServiceArea} className="grid grid-cols-1 md:grid-cols-[1fr_180px_auto] gap-3">
+          <input
+            value={areaName}
+            onChange={(event) => setAreaName(event.target.value)}
+            placeholder="Area name, e.g. Thakkarbapanagar"
+            className="px-3.5 py-2.5 rounded-xl bg-[#08080A] border border-white/[0.08] text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-amber-400"
+            required
+          />
+          <input
+            value={areaPincode}
+            onChange={(event) => setAreaPincode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+            placeholder="6-digit pincode"
+            inputMode="numeric"
+            maxLength={6}
+            className="px-3.5 py-2.5 rounded-xl bg-[#08080A] border border-white/[0.08] text-sm font-mono text-white placeholder-zinc-600 focus:outline-none focus:border-amber-400"
+            required
+          />
+          <button
+            type="submit"
+            disabled={areaLoading}
+            className="h-[42px] inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-zinc-950 text-xs font-bold transition cursor-pointer"
+          >
+            {editingAreaId ? <Pencil className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+            {editingAreaId ? "Update Area" : "Add Area"}
+          </button>
+        </form>
+
+        {areaError && (
+          <div className="text-xs text-red-400 px-3 py-2 rounded-xl border border-red-500/20 bg-red-500/[0.08]">
+            {areaError}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          {serviceAreas.map((area) => (
+            <div key={area.id} className="p-4 rounded-xl bg-[#08080A]/80 border border-white/[0.08] space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-white truncate">{area.name}</p>
+                  <p className="text-xs font-mono text-zinc-400 mt-1">{area.pincode}</p>
+                </div>
+                <span className={`shrink-0 px-2 py-1 rounded-full text-[10px] font-bold ${area.isActive ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" : "bg-zinc-800 text-zinc-400 border border-white/[0.08]"}`}>
+                  {area.isActive ? "ACTIVE" : "OFF"}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingAreaId(area.id);
+                    setAreaName(area.name);
+                    setAreaPincode(area.pincode);
+                  }}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-white/[0.08] bg-zinc-900 hover:bg-zinc-800 text-xs text-zinc-200 transition cursor-pointer"
+                >
+                  <Pencil className="w-3.5 h-3.5" /> Edit
+                </button>
+                <button
+                  type="button"
+                  disabled={areaLoading}
+                  onClick={() => runAreaAction("TOGGLE", area.id)}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-amber-400/20 bg-amber-400/[0.08] hover:bg-amber-400/15 text-xs text-amber-300 transition cursor-pointer"
+                  title="Toggle service area"
+                >
+                  <ToggleLeft className="w-3.5 h-3.5" /> {area.isActive ? "Disable" : "Enable"}
+                </button>
+                <button
+                  type="button"
+                  disabled={areaLoading}
+                  onClick={() => runAreaAction("DELETE", area.id)}
+                  className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-red-500/20 bg-red-500/[0.08] hover:bg-red-500/15 text-red-400 transition cursor-pointer"
+                  title="Delete service area"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 

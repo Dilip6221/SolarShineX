@@ -8,6 +8,7 @@ import {
   isSlotPastForDate,
   toDateKey,
 } from "@/lib/slots";
+import { validateServiceArea } from "@/lib/serviceAreas";
 
 export async function POST(request: Request) {
   try {
@@ -24,6 +25,7 @@ export async function POST(request: Request) {
       scheduledDate,
       scheduledTimeSlot,
       estimatedPrice,
+      servicePincode,
       notes,
     } = body;
 
@@ -31,6 +33,14 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "Missing required fields (Name, Phone, Address, Capacity)" },
         { status: 400 }
+      );
+    }
+
+    const areaCheck = await validateServiceArea(String(serviceAddress), servicePincode);
+    if (!areaCheck.allowed) {
+      return NextResponse.json(
+        { error: areaCheck.message, code: "SERVICE_AREA_NOT_SUPPORTED", pincode: areaCheck.pincode },
+        { status: 422 }
       );
     }
 
